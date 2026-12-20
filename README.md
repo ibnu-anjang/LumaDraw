@@ -1,4 +1,15 @@
-# LumaDraw — Golf & Ballroom Lucky Draw
+<p align="center">
+  <img src="./public/lumadrawlogo.jpeg" alt="LumaDraw Logo" width="140" />
+</p>
+
+<h1 align="center">LumaDraw — Golf &amp; Ballroom Lucky Draw</h1>
+
+<p align="center">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-D4AF37.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/React-18-61DAFB.svg" alt="React 18" />
+  <img src="https://img.shields.io/badge/TypeScript-5.6-3178C6.svg" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED.svg" alt="Docker Ready" />
+</p>
 
 **LumaDraw** adalah aplikasi web Lucky Draw profesional **100% client-side** yang dirancang untuk layar LED/proyektor panggung pada acara turnamen golf, gala dinner, dan corporate event. Seluruh mekanik undian, audio sintetis, persistensi data (`localStorage`), sinkronisasi layar kedua (`BroadcastChannel`), serta ekspor berjalan langsung di browser tanpa ketergantungan backend maupun koneksi internet saat acara berlangsung.
 
@@ -111,5 +122,12 @@ LumaDraw/
 │   └── utils/                 # audio.ts, export.ts, image.ts, storage.ts, sync.ts, themes.ts
 ├── Dockerfile
 ├── docker-compose.yml
+├── LICENSE
 └── nginx.conf
 ```
+
+---
+
+## Lisensi
+
+Proyek ini dirilis di bawah lisensi [MIT License](./LICENSE) © 2026 Ibnu Anjang Maulidi.
