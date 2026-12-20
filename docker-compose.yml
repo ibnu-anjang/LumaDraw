@@ -1,0 +1,15 @@
+services:
+  lumadraw:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lumadraw-app
+    ports:
+      - "${PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped

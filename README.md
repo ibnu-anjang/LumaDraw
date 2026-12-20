@@ -1,0 +1,115 @@
+# LumaDraw — Golf & Ballroom Lucky Draw
+
+**LumaDraw** adalah aplikasi web Lucky Draw profesional **100% client-side** yang dirancang untuk layar LED/proyektor panggung pada acara turnamen golf, gala dinner, dan corporate event. Seluruh mekanik undian, audio sintetis, persistensi data (`localStorage`), sinkronisasi layar kedua (`BroadcastChannel`), serta ekspor berjalan langsung di browser tanpa ketergantungan backend maupun koneksi internet saat acara berlangsung.
+
+---
+
+## Fitur Utama
+
+### 1. Stage View & Dual-Screen Viewer (`?view=stage`)
+- **Dual-Screen Extended Display**: Buka jendela **Layar Viewer** (`/?view=stage`) untuk digeser ke layar proyektor/LED, sementara laptop operator memegang kendali penuh. Keduanya sinkron real-time melalui `BroadcastChannel`.
+- **Duplicate Display Mode (`V`)**: Tekan `V` untuk menyembunyikan seluruh tombol operator pada 1 layar yang sama.
+- **Zero-Scroll Fit-to-Screen**: Layar Viewer dikunci ke `h-screen w-screen overflow-hidden` dengan **Auto-Fit Grid** & ukuran font dinamis (`clamp()`) untuk 1 hingga 10+ pemenang sekaligus.
+- **Custom Branding**: Upload **Logo Acara**, pilih **Judul Teks** atau **Gambar Judul / Banner**, atur styling frame (`Tanpa Border`, `Border Emas`, `Card Kaca`, `Latar Putih`), posisi watermark *"Powered by LumaDraw"*, serta crop & resize gambar langsung di browser (`react-easy-crop`).
+- **4 Preset Tema + Custom Color Picker**: *Emerald Gold*, *Royal Navy Gold*, *Velvet Burgundy*, *Obsidian Silver*, atau atur bebas warna latar, aksen, dan segmen roda undian.
+
+### 2. Mekanik Undian & Kontrol Operator
+- **2 Mode Undian**:
+  - **Rolling Slot Drum**: Guliran fisik vertikal mulus 60fps dengan garis bidik tengah.
+  - **Spinning Wheel**: Roda putar HTML5 Canvas dengan jarum penunjuk akurat, LED marquee, *live pointer ticker*, dan transisi *Winner Reveal* yang dominan saat berhenti.
+- **Kontrol Alur Pemenang**:
+  - **Stay on Active Prize**: Tetap berada di hadiah aktif setelah kocokan selesai agar MC/operator dapat memverifikasi kehadiran pemenang.
+  - **Hanguskan & Undi Ulang** / **Hanguskan per Pemenang**: Mengembalikan kuota hadiah dan mencatat status `Hangus` di riwayat audit.
+  - **Kocok Lagi (`R`)**: Mengocok otomatis jumlah slot pengganti yang masih kurang.
+  - **Tampilkan Semua Pemenang (`A`)**: Menampilkan hanya pemenang pengganti saat kocok ulang, lalu menggabungkan seluruh pemenang sah hadiah tersebut di panggung & layar Viewer dengan 1 klik.
+  - **Recap Pemenang (`W`)**: Overlay rekap seluruh pemenang (bisa difilter per hadiah) di panggung & layar Viewer.
+  - **Zoom In / Zoom Out (`+` / `-`)**: Penyesuaian ukuran nama pemenang per hadiah, tersimpan otomatis di `localStorage`.
+- **Multi-Pool Peserta**: Buat banyak grup peserta (*Semua Peserta*, *VIP*, *Member*) dan hubungkan ke masing-masing hadiah, lengkap dengan batas menang per peserta (`1x`, `Maks 2x`, atau `Bebas`).
+- **Audio & Efek**: Web Audio API synthesizer (detak dinamis, countdown `3-2-1`, fanfare kemenangan) + konfeti (`canvas-confetti`).
+- **Riwayat & Ekspor 1-Klik**: Panel riwayat otomatis (`H`) dengan ekspor ke `.xlsx`, `.csv`, dan Salin Teks WhatsApp.
+
+---
+
+## Shortcut Keyboard Operator
+
+| Tombol | Fungsi |
+| :--- | :--- |
+| `Space` | Mulai undian |
+| `R` | Kocok Lagi (slot pengganti / sisa kuota) |
+| `A` | Toggle tampilkan kocokan terakhir vs. semua pemenang sah hadiah aktif |
+| `W` | Buka / tutup overlay Rekap Pemenang (tersinkron ke Viewer) |
+| `O` | Buka / tutup panel **Pengaturan** |
+| `H` | Buka / tutup panel **Riwayat** |
+| `V` | Toggle **Mode Penonton** di layar yang sama |
+| `F` / `F11` | Masuk / keluar mode **Fullscreen** |
+
+---
+
+## Menjalankan Secara Lokal (Development)
+
+```bash
+npm install
+npm run dev
+```
+
+Pemeriksaan typecheck dan production build:
+
+```bash
+npm run typecheck
+npm run build
+```
+
+---
+
+## Deployment & Maintenance dengan Docker (Server / VPS)
+
+Aplikasi dikemas dengan multi-stage Docker (`node:22-alpine` → `nginx:1.27-alpine`) lengkap dengan endpoint `/healthz` dan healthcheck container.
+
+### 1. Jalankan Pertama Kali
+
+```bash
+cp .env.example .env   # Opsional: sesuaikan PORT (default 8080)
+docker compose up -d --build
+```
+
+Akses aplikasi di `http://localhost:8080` (dan `http://localhost:8080/?view=stage` untuk Layar Viewer).
+
+### 2. Update Cepat di Server
+
+```bash
+./scripts/update.sh
+```
+
+Atau secara manual:
+
+```bash
+git pull --ff-only
+docker compose up -d --build
+```
+
+### 3. Cek Status & Matikan Container
+
+```bash
+docker compose ps
+docker compose down
+```
+
+---
+
+## Struktur Proyek
+
+```text
+LumaDraw/
+├── .github/workflows/ci.yml   # CI check (typecheck, vite build, docker build)
+├── public/lumadrawlogo.jpeg   # Logo default LumaDraw
+├── scripts/update.sh          # Script update 1-perintah untuk server
+├── src/
+│   ├── components/            # StageDisplay, SpinWheel, SlotDrum, PrizeShowcaseCard,
+│   │                          # SettingsDrawer, HistoryPanel, ImageCropModal, WinnerRecapModal, ConfirmModal
+│   ├── data/sampleData.ts     # Data contoh awal (20 peserta & 4 hadiah)
+│   ├── types/index.ts         # Tipe TypeScript terpusat
+│   └── utils/                 # audio.ts, export.ts, image.ts, storage.ts, sync.ts, themes.ts
+├── Dockerfile
+├── docker-compose.yml
+└── nginx.conf
+```

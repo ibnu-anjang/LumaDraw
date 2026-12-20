@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+    /* Default fallback CSS variables (overridden dynamically per theme preset) */
+    --ld-bg-top: #0E482E;
+    --ld-bg-mid: #06281A;
+    --ld-bg-bot: #03150E;
+    --ld-spotlight: rgba(243, 229, 171, 0.22);
+    --ld-card-bg: rgba(6, 38, 25, 0.92);
+    --ld-card-bg-elevated: rgba(13, 66, 43, 0.92);
+    --ld-card-border: rgba(212, 175, 55, 0.5);
+    --ld-drawer-bg: #051F14;
+    --ld-input-bg: #041B11;
+    --ld-accent: #D4AF37;
+    --ld-accent-bright: #FFF5CC;
+    --ld-accent-soft: rgba(212, 175, 55, 0.22);
+    --ld-accent-contrast: #041B11;
+    --ld-text-main: #FFFFFF;
+    --ld-text-muted: rgba(247, 231, 169, 0.8);
+    --ld-glow: rgba(212, 175, 55, 0.34);
+    --ld-glow-intense: rgba(243, 229, 171, 0.52);
+    --ld-backdrop-tint: 4, 27, 17;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--ld-bg-bot);
+    color: var(--ld-text-main);
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Theme-reactive ballroom background */
+.bg-ballroom {
+  background:
+    radial-gradient(ellipse 85% 60% at 50% 10%, var(--ld-spotlight) 0%, transparent 62%),
+    radial-gradient(circle at 50% 52%, var(--ld-bg-top) 0%, var(--ld-bg-mid) 68%, var(--ld-bg-bot) 100%);
+}
+
+/* Theme-reactive metallic gradient text */
+.text-champagne {
+  background: linear-gradient(135deg, #FFFFFF 0%, var(--ld-accent-bright) 45%, var(--ld-accent) 85%, var(--ld-accent-bright) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.glow-gold {
+  box-shadow:
+    0 0 28px var(--ld-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.glow-gold-intense {
+  box-shadow:
+    0 0 38px var(--ld-glow-intense),
+    0 0 16px var(--ld-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+@keyframes winnerPop {
+  0% {
+    transform: scale(0.84);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-winner-pop {
+  animation: winnerPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.animate-shimmer-sweep {
+  animation: shimmerSweep 3.2s ease-in-out infinite;
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-float-gentle {
+  animation: floatGentle 3.8s ease-in-out infinite;
+}
+
+@keyframes spotlightPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+.animate-spotlight {
+  animation: spotlightPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes countdownPop {
+  0% {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-countdown-pop {
+  animation: countdownPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tickerScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  animation: tickerScroll var(--ld-ticker-duration, 24s) linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.3);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ld-card-border);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ld-accent);
+}
