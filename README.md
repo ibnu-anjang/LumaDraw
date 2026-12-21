@@ -82,6 +82,8 @@ Aplikasi dikemas dengan multi-stage Docker (`node:22-alpine` → `nginx:1.27-alp
 
 ### 1. Start Cepat (1 Perintah / Klik Ganda)
 
+**Linux / macOS:**
+
 ```bash
 ./start.sh            # Nyalakan container, cek /healthz, dan langsung buka browser
 ./start.sh --build    # Rebuild image sebelum menyalakan
@@ -96,12 +98,18 @@ Jika ingin ikon **klik ganda di Desktop Linux**:
 
 Perintah di atas memasang shortcut `LumaDraw-Start.desktop` dan `LumaDraw-Stop.desktop` sehingga cukup klik ganda untuk menjalankan atau mematikan aplikasi.
 
+**Windows (Klik Ganda):**
+
+- Klik ganda **`start.bat`** untuk menyalakan aplikasi & otomatis membuka browser (otomatis memakai **Docker Desktop**, atau fallback ke **Node.js** bila Docker belum terpasang/aktif).
+- Klik ganda **`stop.bat`** untuk mematikan container Docker dengan aman.
+- Klik ganda **`scripts\update.bat`** untuk mengambil update dari Git & build ulang.
+
 Akses aplikasi di `http://localhost:8080` (dan `http://localhost:8080/?view=stage` untuk Layar Viewer).
 
 ### 2. Update Cepat & DevOps Commands (`Makefile`)
 
 ```bash
-./scripts/update.sh   # Pull Git + rebuild Docker + verifikasi /healthz + prune image lama
+./scripts/update.sh   # Pull Git + rebuild Docker + verifikasi /healthz + prune image lama (Linux/macOS)
 ```
 
 Atau gunakan `make`:
@@ -125,7 +133,8 @@ LumaDraw/
 ├── public/lumadrawlogo.jpeg   # Logo default LumaDraw
 ├── scripts/
 │   ├── install-desktop.sh     # Pasang shortcut klik ganda di Desktop Linux
-│   └── update.sh              # Script update 1-perintah untuk server
+│   ├── update.bat             # Script update 1-klik untuk Windows
+│   └── update.sh              # Script update 1-perintah untuk Linux/macOS/VPS
 ├── src/
 │   ├── components/            # OperatorConsole, StageDisplay, SpinWheel, SlotDrum, PrizeShowcaseCard,
 │   │                          # SettingsDrawer, ParticipantModal, PrizeFormModal, HistoryPanel,
@@ -136,8 +145,10 @@ LumaDraw/
 ├── Dockerfile
 ├── Makefile                   # Shortcut perintah maintenance DevOps
 ├── docker-compose.yml
-├── start.sh                   # Launcher 1-perintah + tunggu healthcheck + buka browser
-├── stop.sh                    # Shutdown container aman
+├── start.bat                  # Launcher klik ganda untuk Windows (Docker / Node.js fallback)
+├── start.sh                   # Launcher 1-perintah Linux/macOS + buka browser
+├── stop.bat                   # Shutdown container aman untuk Windows
+├── stop.sh                    # Shutdown container aman untuk Linux/macOS
 ├── LICENSE
 └── nginx.conf
 ```
