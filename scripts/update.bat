@@ -42,7 +42,7 @@ if /i not "%BEFORE_REV%"=="%AFTER_REV%" (
 powershell -NoProfile -Command "$d = [Environment]::GetFolderPath('Desktop'); if (Test-Path (Join-Path $d 'LumaDraw.lnk')) { exit 0 } else { exit 1 }" >nul 2>&1
 if not errorlevel 1 (
   echo ^>^> Menyinkronkan ulang shortcut Desktop Windows...
-  call cmd /c "echo.|%~dp0install-desktop.bat" >nul 2>&1
+  call "%~dp0install-desktop.bat" --silent >nul 2>&1
 )
 
 docker info >nul 2>&1

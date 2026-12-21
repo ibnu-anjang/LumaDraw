@@ -5,7 +5,9 @@ cd /d "%~dp0\.."
 set "REPO_DIR=%CD%"
 set "TARGET_BAT=%REPO_DIR%\LumaDraw.bat"
 set "ICON_PATH=%REPO_DIR%\public\lumadrawlogo.ico"
-set "CONHOST_EXE=%SystemRoot%\System32\conhost.exe"
+
+set "SILENT=0"
+if /i "%~1"=="--silent" set "SILENT=1"
 
 title LumaDraw - Pasang Shortcut Desktop Windows
 
@@ -17,18 +19,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "  if (Test-Path $dir) {" ^
   "    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $dir 'LumaDraw-Start.lnk'), (Join-Path $dir 'LumaDraw-Stop.lnk');" ^
   "    $lnk = $ws.CreateShortcut((Join-Path $dir 'LumaDraw.lnk'));" ^
-  "    if (Test-Path '%CONHOST_EXE%') {" ^
-  "      $lnk.TargetPath = '%CONHOST_EXE%';" ^
-  "      $lnk.Arguments = 'cmd /c \"\"%TARGET_BAT%\"\"';" ^
-  "    } else {" ^
-  "      $lnk.TargetPath = '%TARGET_BAT%';" ^
-  "    }" ^
+  "    $lnk.TargetPath = '%TARGET_BAT%';" ^
+  "    $lnk.Arguments = '';" ^
   "    $lnk.WorkingDirectory = '%REPO_DIR%';" ^
   "    if (Test-Path '%ICON_PATH%') { $lnk.IconLocation = '%ICON_PATH%' };" ^
   "    $lnk.Description = 'Cek status, nyalakan, buka browser, atau matikan server LumaDraw';" ^
   "    $lnk.Save();" ^
   "  }" ^
   "}"
+
+if "%SILENT%"=="1" exit /b 0
 
 echo.
 echo ===================================================

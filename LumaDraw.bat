@@ -3,7 +3,6 @@ setlocal EnableExtensions
 
 cd /d "%~dp0"
 title LumaDraw - Status ^& Kontrol Cepat
-color 0E
 
 set "PORT=8080"
 if exist ".env" (
@@ -127,8 +126,10 @@ goto :menu_loop
 :opt_update
 call "%~dp0scripts\update.bat" --no-pause
 echo.
-pause
-goto :menu_loop
+echo   Tekan tombol apa saja untuk memuat ulang menu versi terbaru...
+pause >nul
+"%~f0"
+exit /b 0
 
 :check_status
 set "RUNNING=0"
