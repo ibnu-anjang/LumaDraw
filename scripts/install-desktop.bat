@@ -3,7 +3,7 @@ setlocal EnableExtensions
 
 cd /d "%~dp0\.."
 set "REPO_DIR=%CD%"
-set "UI_SCRIPT=%REPO_DIR%\scripts\lumadraw-ui.ps1"
+set "VBS_SCRIPT=%REPO_DIR%\scripts\launch-ui.vbs"
 set "ICON_PATH=%REPO_DIR%\public\lumadrawlogo.ico"
 
 set "SILENT=0"
@@ -19,8 +19,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "  if (Test-Path $dir) {" ^
   "    Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $dir 'LumaDraw-Start.lnk'), (Join-Path $dir 'LumaDraw-Stop.lnk');" ^
   "    $lnk = $ws.CreateShortcut((Join-Path $dir 'LumaDraw.lnk'));" ^
-  "    $lnk.TargetPath = 'powershell.exe';" ^
-  "    $lnk.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \"' + '%UI_SCRIPT%' + '\"';" ^
+  "    $lnk.TargetPath = 'wscript.exe';" ^
+  "    $lnk.Arguments = '\"' + '%VBS_SCRIPT%' + '\"';" ^
   "    $lnk.WorkingDirectory = '%REPO_DIR%';" ^
   "    if (Test-Path '%ICON_PATH%') { $lnk.IconLocation = '%ICON_PATH%' };" ^
   "    $lnk.Description = 'LumaDraw Status, Launcher & Kontrol Server';" ^
@@ -39,6 +39,7 @@ echo     - Desktop     : LumaDraw.lnk ^(ikon LumaDraw^)
 echo     - Start Menu  : LumaDraw
 echo.
 echo   Tinggal klik ganda ikon LumaDraw di Desktop!
+echo   ^(Langsung membuka GUI tanpa jendela terminal CMD^)
 echo ===================================================
 echo.
 pause

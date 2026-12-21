@@ -138,6 +138,7 @@ LumaDraw/
 │   ├── install-desktop.bat    # Pasang shortcut GUI berikon LumaDraw di Desktop Windows
 │   ├── install-desktop.sh     # Pasang shortcut tunggal klik ganda di Desktop Linux
 │   ├── launch-desktop.sh      # Wrapper terminal auto-close untuk Linux Desktop
+│   ├── launch-ui.vbs          # Launcher senyap Windows tanpa kilatan terminal CMD
 │   ├── lumadraw-ui.ps1        # Jendela GUI Launcher (WPF DPI-aware) untuk Windows
 │   ├── update.bat             # Script update 1-klik untuk Windows
 │   └── update.sh              # Script update 1-perintah untuk Linux/macOS/VPS
