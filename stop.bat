@@ -4,26 +4,30 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 title LumaDraw - Stop Server
 
+set "PORT=8080"
+if exist ".env" (
+  for /f "usebackq tokens=1,* delims==" %%A in (".env") do (
+    if /i "%%~A"=="PORT" set "PORT=%%~B"
+  )
+)
+set "PORT=%PORT: =%"
+
 where docker >nul 2>&1
-if errorlevel 1 (
-  echo Docker tidak terdeteksi. Jika menjalankan mode Node.js, cukup tutup jendela start.bat ^(atau tekan Ctrl+C^).
-  pause
-  exit /b 0
+if not errorlevel 1 (
+  docker info >nul 2>&1
+  if not errorlevel 1 (
+    echo ^>^> Menghentikan container LumaDraw secara aman...
+    docker compose down
+    echo.
+    echo ^>^> Status container saat ini:
+    docker compose ps
+  )
 )
 
-docker info >nul 2>&1
-if errorlevel 1 (
-  echo Docker Desktop sedang tidak berjalan.
-  pause
-  exit /b 0
-)
-
-echo ^>^> Menghentikan container LumaDraw secara aman...
-docker compose down
+powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %PORT% -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>&1
 
 echo.
-echo ^>^> Status container saat ini:
-docker compose ps
+echo ^>^> Server LumaDraw pada port %PORT% sudah dihentikan.
 echo.
 pause
 exit /b 0

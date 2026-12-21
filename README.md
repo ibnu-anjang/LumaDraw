@@ -98,11 +98,11 @@ Jika ingin ikon **klik ganda di Desktop Linux**:
 
 Perintah di atas memasang **1 shortcut pintar `LumaDraw.desktop`** (otomatis menghapus shortcut ganda lama, langsung ditandai trusted via `gio`, serta menampilkan status `AKTIF` / `MATI`, notifikasi desktop, dan menu cepat Buka Browser / Stop / Update).
 
-**Windows (Klik Ganda):**
+**Windows (Klik Ganda — Sama Seperti Menu Pintar Linux):**
 
-- Klik ganda **`start.bat`** untuk menyalakan aplikasi & otomatis membuka browser (otomatis memakai **Docker Desktop**, atau fallback ke **Node.js** bila Docker belum terpasang/aktif).
-- Klik ganda **`stop.bat`** untuk mematikan container Docker dengan aman.
-- Klik ganda **`scripts\update.bat`** untuk mengambil update dari Git & build ulang.
+- Klik ganda **`LumaDraw.bat`** untuk launcher tunggal pintar (saat mati otomatis start + buka browser lalu pilih `[M]` Menu atau `[Enter]` Tutup; saat aktif langsung tampilkan status & menu Buka Browser / Viewer / Stop / Update — otomatis memakai **Docker Desktop**, atau fallback ke **Node.js**).
+- Atau jalankan sekali **`scripts\install-desktop.bat`** untuk memasang shortcut **`LumaDraw.lnk`** berikon resmi di **Desktop & Start Menu Windows**.
+- Tersedia juga shortcut langsung: **`start.bat`**, **`stop.bat`**, dan **`scripts\update.bat`**.
 
 Akses aplikasi di `http://localhost:8080` (dan `http://localhost:8080/?view=stage` untuk Layar Viewer).
 
@@ -130,10 +130,14 @@ make stop             # Matikan container
 ```text
 LumaDraw/
 ├── .github/workflows/ci.yml   # CI check (typecheck, vite build, docker build)
-├── public/lumadrawlogo.jpeg   # Logo default LumaDraw
+├── public/
+│   ├── lumadrawlogo.ico       # Ikon shortcut Windows Desktop
+│   └── lumadrawlogo.jpeg      # Logo default LumaDraw
 ├── scripts/
 │   ├── desktop-menu.sh        # Menu interaktif & cek status LumaDraw di Linux Desktop
+│   ├── install-desktop.bat    # Pasang shortcut tunggal berikon LumaDraw di Desktop Windows
 │   ├── install-desktop.sh     # Pasang shortcut tunggal klik ganda di Desktop Linux
+│   ├── launch-desktop.sh      # Wrapper terminal auto-close untuk Linux Desktop
 │   ├── update.bat             # Script update 1-klik untuk Windows
 │   └── update.sh              # Script update 1-perintah untuk Linux/macOS/VPS
 ├── src/
@@ -144,6 +148,7 @@ LumaDraw/
 │   ├── types/index.ts         # Tipe TypeScript terpusat
 │   └── utils/                 # audio.ts, export.ts, image.ts, storage.ts, sync.ts, themes.ts
 ├── Dockerfile
+├── LumaDraw.bat               # Launcher pintar klik ganda untuk Windows (Status/Start/Menu/Stop)
 ├── Makefile                   # Shortcut perintah maintenance DevOps
 ├── docker-compose.yml
 ├── start.bat                  # Launcher klik ganda untuk Windows (Docker / Node.js fallback)

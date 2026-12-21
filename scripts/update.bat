@@ -4,6 +4,9 @@ setlocal EnableExtensions
 cd /d "%~dp0\.."
 title LumaDraw - Update
 
+set "NO_PAUSE=0"
+if /i "%~1"=="--no-pause" set "NO_PAUSE=1"
+
 set "PORT=8080"
 if exist ".env" (
   for /f "usebackq tokens=1,* delims==" %%A in (".env") do (
@@ -16,8 +19,14 @@ echo ^>^> Mengambil update terbaru dari Git...
 git pull --ff-only
 if errorlevel 1 (
   echo [Error] git pull gagal. Pastikan tidak ada konflik perubahan lokal.
-  pause
+  if "%NO_PAUSE%"=="0" pause
   exit /b 1
+)
+
+powershell -NoProfile -Command "$d = [Environment]::GetFolderPath('Desktop'); if (Test-Path (Join-Path $d 'LumaDraw.lnk')) { exit 0 } else { exit 1 }" >nul 2>&1
+if not errorlevel 1 (
+  echo ^>^> Menyinkronkan ulang shortcut Desktop Windows...
+  call cmd /c "echo.|%~dp0install-desktop.bat" >nul 2>&1
 )
 
 docker info >nul 2>&1
@@ -27,7 +36,7 @@ echo ^>^> Rebuild dan restart container LumaDraw...
 docker compose up -d --build
 if errorlevel 1 (
   echo [Error] Rebuild container gagal.
-  pause
+  if "%NO_PAUSE%"=="0" pause
   exit /b 1
 )
 
@@ -47,25 +56,25 @@ echo.
 docker compose ps
 echo.
 echo Update selesai!
-pause
+if "%NO_PAUSE%"=="0" pause
 exit /b 0
 
 :node_update
 where npm >nul 2>&1
 if errorlevel 1 (
   echo Git update selesai. Docker/Node.js tidak aktif di terminal ini.
-  pause
+  if "%NO_PAUSE%"=="0" pause
   exit /b 0
 )
 
 echo ^>^> Update dependency dan build ulang ^(Node.js^)...
 call npm install
 if errorlevel 1 (
-  pause
+  if "%NO_PAUSE%"=="0" pause
   exit /b 1
 )
 call npm run build
 echo.
-echo Update selesai! Jalankan start.bat untuk membuka aplikasi.
-pause
+echo Update selesai! Jalankan LumaDraw.bat untuk membuka aplikasi.
+if "%NO_PAUSE%"=="0" pause
 exit /b 0
