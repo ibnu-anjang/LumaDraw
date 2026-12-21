@@ -728,7 +728,7 @@ export function OperatorConsole({
             <select
               value={activePrizeId}
               onChange={(e) => onSelectPrize(e.target.value)}
-              disabled={isBusy}
+              disabled={isBusy || prizes.length === 0}
               className="w-full rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold outline-none cursor-pointer disabled:opacity-50"
               style={{
                 backgroundColor: 'var(--ld-input-bg)',
@@ -736,15 +736,21 @@ export function OperatorConsole({
                 color: 'var(--ld-accent-bright)',
               }}
             >
-              {prizes.map((p) => {
-                const catPrefix = p.category.trim() ? `[${p.category.trim()}] ` : '';
-                return (
-                  <option key={p.id} value={p.id} className="bg-slate-950 text-white">
-                    {catPrefix}
-                    {p.name} ({p.remainingQuota}/{p.totalQuota})
-                  </option>
-                );
-              })}
+              {prizes.length === 0 ? (
+                <option value="" className="bg-slate-950 text-white">
+                  Belum ada hadiah (Tambah di Pengaturan → Hadiah)
+                </option>
+              ) : (
+                prizes.map((p) => {
+                  const catPrefix = p.category.trim() ? `[${p.category.trim()}] ` : '';
+                  return (
+                    <option key={p.id} value={p.id} className="bg-slate-950 text-white">
+                      {catPrefix}
+                      {p.name} ({p.remainingQuota}/{p.totalQuota})
+                    </option>
+                  );
+                })
+              )}
             </select>
 
             <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-xs">

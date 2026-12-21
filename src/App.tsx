@@ -743,20 +743,35 @@ export default function App() {
   const handleDeletePrize = (id: string) => {
     setPrizes((prev) => {
       const next = prev.filter((p) => p.id !== id);
-      if (activePrizeId === id && next.length > 0) {
-        setActivePrizeId(next[0].id);
+      if (activePrizeId === id) {
+        setActivePrizeId(next[0]?.id || '');
       }
       return next;
     });
   };
 
-  const handleTotalReset = () => {
+  const handleEmptyReset = () => {
     clearStoredState();
+    setPools(DEFAULT_POOLS);
+    setParticipants([]);
+    setPrizes([]);
+    setHistory([]);
+    setSettings(DEFAULT_SETTINGS);
+    setActivePrizeId('');
+    setLastDrawnIds([]);
+    setStageWinnerDisplayMode('latest');
+    setSlotSpinRequest(null);
+    setWheelSpinRequest(null);
+    setIsRecapOpen(false);
+    setRecapFilterPrizeId('all');
+    setPendingForfeitReplByPrize({});
+  };
+
+  const handleSendDummyData = () => {
     setPools(DEFAULT_POOLS);
     setParticipants(SAMPLE_PARTICIPANTS);
     setPrizes(SAMPLE_PRIZES);
     setHistory([]);
-    setSettings(DEFAULT_SETTINGS);
     setActivePrizeId(SAMPLE_PRIZES[0].id);
     setLastDrawnIds([]);
     setStageWinnerDisplayMode('latest');
@@ -928,7 +943,8 @@ export default function App() {
           onDeletePrize={handleDeletePrize}
           settings={settings}
           onUpdateSettings={handleUpdateSettings}
-          onTotalReset={handleTotalReset}
+          onResetEmpty={handleEmptyReset}
+          onSendDummyData={handleSendDummyData}
         />
       )}
     </div>

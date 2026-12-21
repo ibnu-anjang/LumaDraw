@@ -2,6 +2,7 @@ import {
   DEFAULT_POOL_ID,
   DEFAULT_POOLS,
   DEFAULT_SETTINGS,
+  ENABLE_DUMMY_DATA_TOOLS,
   SAMPLE_PARTICIPANTS,
   SAMPLE_PRIZES,
 } from '../data/sampleData';
@@ -78,11 +79,11 @@ export function getInitialState(): PersistedState {
 
   return {
     pools: DEFAULT_POOLS,
-    participants: SAMPLE_PARTICIPANTS,
-    prizes: SAMPLE_PRIZES,
+    participants: ENABLE_DUMMY_DATA_TOOLS ? SAMPLE_PARTICIPANTS : [],
+    prizes: ENABLE_DUMMY_DATA_TOOLS ? SAMPLE_PRIZES : [],
     history: [],
     settings: DEFAULT_SETTINGS,
-    activePrizeId: SAMPLE_PRIZES[0].id,
+    activePrizeId: ENABLE_DUMMY_DATA_TOOLS ? SAMPLE_PRIZES[0].id : '',
   };
 }
 

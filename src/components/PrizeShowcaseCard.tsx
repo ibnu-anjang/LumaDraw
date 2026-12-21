@@ -180,8 +180,13 @@ export function PrizeShowcaseCard({
             Hadiah Yang Diundi
           </div>
           <h2 className="mt-1 font-display text-2xl font-bold leading-tight sm:text-3xl">
-            {prize?.name}
+            {prize?.name || 'Belum Ada Hadiah'}
           </h2>
+          {!prize && (
+            <p className="mt-1 text-xs" style={{ color: 'var(--ld-text-muted)' }}>
+              Tambahkan hadiah melalui menu Pengaturan → Hadiah
+            </p>
+          )}
         </div>
 
         {/* Operator-only metrics & prize switcher (kept clean off Viewer) */}

@@ -1,5 +1,8 @@
 import { EventSettings, Participant, ParticipantPool, Prize } from '../types';
 
+// Ubah ke false saat publish untuk event asli agar browser baru langsung kosong bersih (tanpa data contoh)
+export const ENABLE_DUMMY_DATA_TOOLS = true;
+
 export const DEFAULT_POOL_ID = 'pool-all';
 
 export const DEFAULT_POOLS: ParticipantPool[] = [

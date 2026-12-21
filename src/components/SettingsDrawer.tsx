@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { ENABLE_DUMMY_DATA_TOOLS } from '../data/sampleData';
 import {
   CustomThemeColors,
   EventSettings,
@@ -64,7 +65,8 @@ interface SettingsDrawerProps {
   onDeletePrize: (id: string) => void;
   settings: EventSettings;
   onUpdateSettings: (patch: Partial<EventSettings>) => void;
-  onTotalReset: () => void;
+  onResetEmpty: () => void;
+  onSendDummyData: () => void;
 }
 
 type TabKey = 'appearance' | 'participants' | 'prizes';
@@ -93,7 +95,8 @@ export function SettingsDrawer({
   onDeletePrize,
   settings,
   onUpdateSettings,
-  onTotalReset,
+  onResetEmpty,
+  onSendDummyData,
 }: SettingsDrawerProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('appearance');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -131,6 +134,7 @@ export function SettingsDrawer({
 
   // Confirmation Modals
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [confirmDummyOpen, setConfirmDummyOpen] = useState(false);
   const [confirmClearParticipantsOpen, setConfirmClearParticipantsOpen] = useState(false);
   const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<
     | { type: 'single-participant'; participant: Participant }
@@ -1066,22 +1070,48 @@ export function SettingsDrawer({
                 </label>
               </div>
 
-              {/* Reset Data */}
+              {/* Reset & Data Contoh (Demo) */}
               <div className="rounded-2xl border border-rose-500/35 bg-rose-950/25 p-4 space-y-3">
                 <div className="text-xs font-bold tracking-wider text-rose-300 uppercase">
-                  Reset Data Aplikasi
+                  Reset &amp; Data Contoh (Demo)
                 </div>
                 <p className="text-xs leading-relaxed text-white/70">
-                  Menghapus seluruh riwayat undian dan mengembalikan daftar peserta, hadiah, serta warna ke data awal.
+                  <strong>Reset Kosong Total</strong> menghapus seluruh peserta, hadiah, riwayat, dan pengaturan menjadi <strong>0 data</strong> agar siap dipakai untuk event asli.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setConfirmResetOpen(true)}
-                  className="flex items-center gap-2 rounded-xl border border-rose-400/50 bg-rose-600/85 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500 transition cursor-pointer"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  <span>Reset Total Aplikasi</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetOpen(true)}
+                    className="flex items-center gap-2 rounded-xl border border-rose-400/50 bg-rose-600/85 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500 transition cursor-pointer"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    <span>Reset Kosong Total (0 Data)</span>
+                  </button>
+
+                  {ENABLE_DUMMY_DATA_TOOLS && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (participants.length === 0 && prizes.length === 0) {
+                          onSendDummyData();
+                          setSelectedPoolId(defaultPoolId);
+                          showToast('Data dummy demo (20 peserta & 4 hadiah) berhasil dimuat.');
+                        } else {
+                          setConfirmDummyOpen(true);
+                        }
+                      }}
+                      className="flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition hover:brightness-110 cursor-pointer"
+                      style={{
+                        borderColor: 'var(--ld-card-border)',
+                        backgroundColor: 'var(--ld-accent-soft)',
+                        color: 'var(--ld-accent-bright)',
+                      }}
+                    >
+                      <Gift className="h-4 w-4" />
+                      <span>Send Dummy Data (Demo)</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -1448,8 +1478,29 @@ export function SettingsDrawer({
 
                     <div className="space-y-1.5">
                       {filteredParticipants.length === 0 ? (
-                        <div className="rounded-xl border border-dashed border-white/15 py-10 text-center text-xs text-white/50">
-                          Belum ada peserta. Klik <strong>Tambah / Import Peserta</strong> di atas.
+                        <div className="rounded-xl border border-dashed border-white/15 py-10 px-4 text-center text-xs text-white/55 space-y-3">
+                          <div>
+                            Belum ada peserta. Klik <strong>Tambah / Import Peserta</strong> di atas.
+                          </div>
+                          {ENABLE_DUMMY_DATA_TOOLS && poolParticipants.length === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSendDummyData();
+                                setSelectedPoolId(defaultPoolId);
+                                showToast('Data dummy demo (20 peserta & 4 hadiah) dimuat.');
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-[11px] font-bold transition hover:brightness-110 cursor-pointer"
+                              style={{
+                                borderColor: 'var(--ld-card-border)',
+                                backgroundColor: 'var(--ld-accent-soft)',
+                                color: 'var(--ld-accent-bright)',
+                              }}
+                            >
+                              <Users className="h-3.5 w-3.5" />
+                              <span>Send Dummy Data (20 Peserta Demo)</span>
+                            </button>
+                          )}
                         </div>
                       ) : (
                         filteredParticipants.map((p, idx) => {
@@ -1600,6 +1651,32 @@ export function SettingsDrawer({
 
               {/* Prize List */}
               <div className="space-y-3">
+                {prizes.length === 0 && (
+                  <div className="rounded-2xl border border-dashed border-white/15 py-10 px-4 text-center text-xs text-white/55 space-y-3">
+                    <div>
+                      Belum ada hadiah. Klik <strong>Tambah Hadiah</strong> di atas untuk mengisi hadiah acara.
+                    </div>
+                    {ENABLE_DUMMY_DATA_TOOLS && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSendDummyData();
+                          setSelectedPoolId(defaultPoolId);
+                          showToast('Data dummy demo (20 peserta & 4 hadiah) dimuat.');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-[11px] font-bold transition hover:brightness-110 cursor-pointer"
+                        style={{
+                          borderColor: 'var(--ld-card-border)',
+                          backgroundColor: 'var(--ld-accent-soft)',
+                          color: 'var(--ld-accent-bright)',
+                        }}
+                      >
+                        <Gift className="h-3.5 w-3.5" />
+                        <span>Send Dummy Data (4 Hadiah Demo)</span>
+                      </button>
+                    )}
+                  </div>
+                )}
                 {prizes.map((prize, idx) => {
                   const isDragOver = dragOverPrizeIdx === idx && draggedPrizeIdx !== idx;
                   const prizePoolId = prize.poolId || defaultPoolId;
@@ -1733,8 +1810,7 @@ export function SettingsDrawer({
                                 prize,
                               })
                             }
-                            disabled={prizes.length <= 1}
-                            className="rounded-lg p-1.5 text-rose-300/70 hover:bg-rose-500/20 hover:text-rose-200 disabled:opacity-30 cursor-pointer"
+                            className="rounded-lg p-1.5 text-rose-300/70 hover:bg-rose-500/20 hover:text-rose-200 cursor-pointer"
                             title="Hapus hadiah"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -1870,17 +1946,37 @@ export function SettingsDrawer({
 
       <ConfirmModal
         isOpen={confirmResetOpen}
-        title="Konfirmasi Reset Total"
-        message="Semua riwayat pemenang akan dihapus dan seluruh pool, peserta, hadiah, serta pengaturan akan dikembalikan ke data awal. Lanjutkan?"
-        confirmLabel="Ya, Reset Total"
+        title="Konfirmasi Reset Kosong Total"
+        message="Seluruh peserta (0 orang), seluruh hadiah (0 item), riwayat pemenang, logo/banner custom, dan pengaturan akan dihapus bersih agar siap diisi data acara asli."
+        warningNote="Peringatan: Seluruh data saat ini akan dikosongkan permanen dan tidak dapat dikembalikan."
+        requireVerification={true}
+        verificationLabel="Saya yakin ingin mengosongkan seluruh data (0 data)"
+        confirmLabel="Kosongkan Total"
         variant="danger"
         onConfirm={() => {
           setConfirmResetOpen(false);
-          onTotalReset();
+          onResetEmpty();
           setSelectedPoolId(defaultPoolId);
-          showToast('Aplikasi di-reset ke data awal.');
+          setSelectedParticipantIds([]);
+          showToast('Aplikasi di-reset kosong total (0 data).');
         }}
         onCancel={() => setConfirmResetOpen(false)}
+      />
+
+      <ConfirmModal
+        isOpen={confirmDummyOpen}
+        title="Muat Data Dummy Demo?"
+        message="Tindakan ini akan mengganti daftar peserta, hadiah, dan riwayat saat ini dengan 20 peserta golf & 4 hadiah contoh untuk keperluan demo/testing."
+        confirmLabel="Ya, Muat Data Dummy"
+        variant="gold"
+        onConfirm={() => {
+          setConfirmDummyOpen(false);
+          onSendDummyData();
+          setSelectedPoolId(defaultPoolId);
+          setSelectedParticipantIds([]);
+          showToast('Data dummy demo (20 peserta & 4 hadiah) dimuat.');
+        }}
+        onCancel={() => setConfirmDummyOpen(false)}
       />
 
       <ConfirmModal
