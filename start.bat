@@ -33,6 +33,14 @@ if errorlevel 1 goto :check_node
 docker info >nul 2>&1
 if errorlevel 1 goto :docker_not_running
 
+set "ALREADY_RUNNING=0"
+for /f "usebackq delims=" %%S in (`docker inspect -f "{{.State.Running}}" lumadraw-app 2^>nul`) do (
+  if /i "%%S"=="true" set "ALREADY_RUNNING=1"
+)
+if "%ALREADY_RUNNING%"=="1" (
+  if not defined BUILD_FLAG set "OPEN_BROWSER=0"
+)
+
 echo ^>^> Menyalakan LumaDraw dengan Docker pada port %PORT%...
 if defined BUILD_FLAG (
   docker compose up -d --build

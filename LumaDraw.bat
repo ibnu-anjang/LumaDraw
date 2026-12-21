@@ -3,6 +3,7 @@ setlocal EnableExtensions
 
 cd /d "%~dp0"
 title LumaDraw - Status ^& Kontrol Cepat
+color 0E
 
 set "PORT=8080"
 if exist ".env" (
@@ -110,6 +111,14 @@ pause
 goto :menu_loop
 
 :opt_start
+call :check_status
+if not "%RUNNING%"=="1" goto :opt_start_run
+echo   Server sudah AKTIF di %APP_URL% (tidak membuka browser baru).
+echo.
+pause
+goto :menu_loop
+
+:opt_start_run
 call :do_start "1"
 echo.
 pause

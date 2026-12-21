@@ -4,9 +4,18 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 MENU_SCRIPT="${REPO_DIR}/scripts/desktop-menu.sh"
 
-# Gunakan terminal yang otomatis menutup jendela saat script selesai (menghindari "Read Only — Command exited" pada GNOME Console)
+# Gunakan --class lumadraw agar GNOME menampilkan ikon LumaDraw (bukan ikon Kitty) + warna tema Emerald Gold
 if command -v kitty >/dev/null 2>&1; then
-  exec kitty --title "LumaDraw" "$MENU_SCRIPT"
+  exec kitty \
+    --class lumadraw \
+    --title "LumaDraw" \
+    -o background=#041b11 \
+    -o foreground=#f8f5ee \
+    -o cursor=#d4af37 \
+    -o window_padding_width=18 \
+    -o initial_window_width=72c \
+    -o initial_window_height=22c \
+    "$MENU_SCRIPT"
 elif command -v xfce4-terminal >/dev/null 2>&1; then
   exec xfce4-terminal --title="LumaDraw" -e "$MENU_SCRIPT"
 elif command -v konsole >/dev/null 2>&1; then

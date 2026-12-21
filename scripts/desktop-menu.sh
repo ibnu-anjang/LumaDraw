@@ -137,7 +137,11 @@ while true; do
       read -r -p "  Tekan Enter untuk kembali ke menu..."
       ;;
     4)
-      ./start.sh
+      if is_running; then
+        echo "  Server sudah AKTIF di ${APP_URL} (tidak membuka browser baru)."
+      else
+        ./start.sh
+      fi
       echo ""
       read -r -p "  Tekan Enter untuk kembali ke menu..."
       ;;

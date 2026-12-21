@@ -29,6 +29,7 @@ Comment=Cek status, nyalakan, buka browser, atau matikan server LumaDraw
 Exec=${LAUNCH_SCRIPT}
 Icon=${ICON_PATH}
 Terminal=false
+StartupWMClass=lumadraw
 Categories=Utility;AudioVideo;
 Actions=OpenViewer;StopServer;
 

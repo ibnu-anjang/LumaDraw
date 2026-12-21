@@ -40,6 +40,15 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
+ALREADY_RUNNING=false
+if [[ "$(docker inspect -f '{{.State.Running}}' lumadraw-app 2>/dev/null || echo "false")" == "true" ]]; then
+  ALREADY_RUNNING=true
+fi
+
+if [[ "$ALREADY_RUNNING" == true && -z "$BUILD_FLAG" ]]; then
+  OPEN_BROWSER=false
+fi
+
 echo ">> Menyalakan LumaDraw pada port ${PORT}..."
 if [[ -n "$BUILD_FLAG" ]]; then
   docker compose up -d --build
@@ -74,7 +83,11 @@ echo "  Matikan App      : ./stop.sh"
 echo ""
 
 if command -v notify-send >/dev/null 2>&1; then
-  notify-send -a "LumaDraw" -i "$ICON_PATH" "LumaDraw Aktif" "Siap dipakai di ${APP_URL}" >/dev/null 2>&1 || true
+  if [[ "$ALREADY_RUNNING" == true ]]; then
+    notify-send -a "LumaDraw" -i "$ICON_PATH" "LumaDraw Sudah Aktif" "Berjalan di ${APP_URL} (tidak membuka tab baru)" >/dev/null 2>&1 || true
+  else
+    notify-send -a "LumaDraw" -i "$ICON_PATH" "LumaDraw Aktif" "Siap dipakai di ${APP_URL}" >/dev/null 2>&1 || true
+  fi
 fi
 
 if [[ "$OPEN_BROWSER" == true ]]; then
