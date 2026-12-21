@@ -51,13 +51,16 @@ echo ====================================================
 echo   LumaDraw - Status ^& Kontrol Cepat
 echo ====================================================
 echo.
-if "%RUNNING%"=="1" (
-  echo   Status Server    : AKTIF (%RUN_MODE%)
-  echo   Console Operator : %APP_URL%
-  echo   Layar Viewer 2   : %VIEWER_URL%
-) else (
-  echo   Status Server    : MATI
-)
+if "%RUNNING%"=="1" goto :menu_show_active
+echo   Status Server    : MATI
+goto :menu_after_status
+
+:menu_show_active
+echo   Status Server    : AKTIF (%RUN_MODE%)
+echo   Console Operator : %APP_URL%
+echo   Layar Viewer 2   : %VIEWER_URL%
+
+:menu_after_status
 echo.
 echo   Pilih aksi:
 echo     [1] Buka Console Operator di Browser

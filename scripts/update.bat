@@ -106,13 +106,16 @@ exit /b 0
 set "UPD_MODE=%~1"
 echo.
 echo ====================================================
-if /i not "%BEFORE_REV%"=="%AFTER_REV%" (
-  echo   UPDATE BERHASIL! ^(%BEFORE_REV% -^> %AFTER_REV%^)
-  call :notify_win "Info" "LumaDraw Berhasil Di-update!" "Versi %BEFORE_REV% -> %AFTER_REV% (%UPD_MODE%) siap di port %PORT%."
-) else (
-  echo   SUDAH VERSI TERBARU ^(%AFTER_REV%^)
-  call :notify_win "Info" "LumaDraw Sudah Versi Terbaru" "Versi %AFTER_REV% (%UPD_MODE%) siap di port %PORT%."
-)
+if /i not "%BEFORE_REV%"=="%AFTER_REV%" goto :done_updated
+echo   SUDAH VERSI TERBARU (%AFTER_REV%)
+call :notify_win "Info" "LumaDraw Sudah Versi Terbaru" "Versi %AFTER_REV% (%UPD_MODE%) siap di port %PORT%."
+goto :done_footer
+
+:done_updated
+echo   UPDATE BERHASIL! (%BEFORE_REV% -^> %AFTER_REV%)
+call :notify_win "Info" "LumaDraw Berhasil Di-update!" "Versi %BEFORE_REV% -^> %AFTER_REV% (%UPD_MODE%) siap di port %PORT%."
+
+:done_footer
 echo   Mode    : %UPD_MODE%
 echo   URL App : http://localhost:%PORT%
 echo ====================================================
