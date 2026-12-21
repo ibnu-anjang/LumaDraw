@@ -14,6 +14,13 @@ fi
 echo ">> Pulling latest changes..."
 git pull --ff-only
 
+chmod +x start.sh stop.sh scripts/*.sh 2>/dev/null || true
+
+if [[ -f "${HOME}/.local/share/applications/lumadraw.desktop" || -f "${HOME}/Desktop/LumaDraw.desktop" || -f "${HOME}/Desktop/LumaDraw-Start.desktop" ]]; then
+  echo ">> Syncing Linux desktop launcher..."
+  ./scripts/install-desktop.sh
+fi
+
 echo ">> Rebuilding and restarting LumaDraw container..."
 docker compose up -d --build
 
