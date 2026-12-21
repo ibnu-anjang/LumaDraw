@@ -27,9 +27,11 @@ yarn-error.log*
 *-pemenang.csv
 template-peserta-lumadraw.xlsx
 
-# OS & IDE
+# OS & IDE / Compiled Windows Launcher
 .DS_Store
 Thumbs.db
+LumaDrawLauncher.exe
+LumaDrawLauncher.new.exe
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json

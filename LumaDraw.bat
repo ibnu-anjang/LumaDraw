@@ -4,6 +4,19 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 if /i "%~1"=="--cli" goto :cli_mode
 
+if exist "%~dp0LumaDrawLauncher.new.exe" (
+  move /y "%~dp0LumaDrawLauncher.new.exe" "%~dp0LumaDrawLauncher.exe" >nul 2>&1
+)
+
+if not exist "%~dp0LumaDrawLauncher.exe" (
+  if exist "%~dp0scripts\install-desktop.bat" call "%~dp0scripts\install-desktop.bat" --silent >nul 2>&1
+)
+
+if exist "%~dp0LumaDrawLauncher.exe" (
+  start "" "%~dp0LumaDrawLauncher.exe"
+  exit /b 0
+)
+
 where wscript >nul 2>&1
 if not errorlevel 1 (
   if exist "%~dp0scripts\launch-ui.vbs" (

@@ -134,12 +134,13 @@ LumaDraw/
 │   ├── lumadrawlogo.ico       # Ikon shortcut Windows Desktop
 │   └── lumadrawlogo.png       # Logo default LumaDraw (transparan PNG)
 ├── scripts/
+│   ├── LumaDrawLauncher.cs    # Source native WinForms GUI launcher (.exe berikon LumaDraw)
 │   ├── desktop-menu.sh        # Menu interaktif & cek status LumaDraw di Linux Desktop
-│   ├── install-desktop.bat    # Pasang shortcut GUI berikon LumaDraw di Desktop Windows
+│   ├── install-desktop.bat    # Build LumaDrawLauncher.exe & pasang shortcut Desktop Windows
 │   ├── install-desktop.sh     # Pasang shortcut tunggal klik ganda di Desktop Linux
 │   ├── launch-desktop.sh      # Wrapper terminal auto-close untuk Linux Desktop
-│   ├── launch-ui.vbs          # Launcher senyap Windows tanpa kilatan terminal CMD
-│   ├── lumadraw-ui.ps1        # Jendela GUI Launcher (WPF DPI-aware) untuk Windows
+│   ├── launch-ui.vbs          # Fallback launcher senyap Windows
+│   ├── lumadraw-ui.ps1        # Fallback GUI WPF untuk Windows
 │   ├── update.bat             # Script update 1-klik untuk Windows
 │   └── update.sh              # Script update 1-perintah untuk Linux/macOS/VPS
 ├── src/
