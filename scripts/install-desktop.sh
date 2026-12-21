@@ -5,9 +5,10 @@ REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_DIR="${HOME}/.local/share/applications"
 DESKTOP_DIR="${HOME}/Desktop"
 ICON_PATH="${REPO_DIR}/public/lumadrawlogo.jpeg"
-LAUNCHER_SCRIPT="${REPO_DIR}/scripts/desktop-menu.sh"
+MENU_SCRIPT="${REPO_DIR}/scripts/desktop-menu.sh"
+LAUNCH_SCRIPT="${REPO_DIR}/scripts/launch-desktop.sh"
 
-chmod +x "${REPO_DIR}/start.sh" "${REPO_DIR}/stop.sh" "${REPO_DIR}/scripts/update.sh" "$LAUNCHER_SCRIPT"
+chmod +x "${REPO_DIR}/start.sh" "${REPO_DIR}/stop.sh" "${REPO_DIR}/scripts/update.sh" "$MENU_SCRIPT" "$LAUNCH_SCRIPT"
 
 mkdir -p "$APP_DIR"
 
@@ -25,19 +26,19 @@ Type=Application
 Name=LumaDraw
 GenericName=Lucky Draw Control
 Comment=Cek status, nyalakan, buka browser, atau matikan server LumaDraw
-Exec=${LAUNCHER_SCRIPT}
+Exec=${LAUNCH_SCRIPT}
 Icon=${ICON_PATH}
-Terminal=true
+Terminal=false
 Categories=Utility;AudioVideo;
 Actions=OpenViewer;StopServer;
 
 [Desktop Action OpenViewer]
 Name=Buka Layar Viewer 2 (?view=stage)
-Exec=${LAUNCHER_SCRIPT} --open-viewer
+Exec=${MENU_SCRIPT} --open-viewer
 
 [Desktop Action StopServer]
 Name=Matikan Server (Stop)
-Exec=${LAUNCHER_SCRIPT} --stop
+Exec=${MENU_SCRIPT} --stop
 EOF
 
 chmod +x "${APP_DIR}/lumadraw.desktop"

@@ -80,13 +80,14 @@ if ! is_running; then
   echo ""
   ./start.sh
   echo ""
-  read -r -p "Tekan [S] untuk matikan sekarang, atau [Enter] untuk tutup jendela: " choice
-  if [[ "${choice,,}" == "s" ]]; then
-    echo ""
-    ./stop.sh
-    read -r -p "Tekan Enter untuk menutup..."
+  echo "Pilih langkah selanjutnya:"
+  echo "  [M] Masuk ke Menu Kontrol (Buka Viewer / Stop / Update)"
+  echo "  [Enter] Tutup jendela ini (Server tetap berjalan)"
+  echo ""
+  read -r -p "Pilihan [M/Enter]: " choice
+  if [[ "${choice,,}" != "m" ]]; then
+    exit 0
   fi
-  exit 0
 fi
 
 # Already running: show clear live status & control menu
