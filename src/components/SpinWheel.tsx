@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Participant } from '../types';
+import { Participant, WheelSizePreset } from '../types';
 import { soundEngine } from '../utils/audio';
 import { ThemePreset } from '../utils/themes';
 
@@ -14,7 +14,9 @@ interface SpinWheelProps {
   spinRequest: WheelSpinRequest | null;
   theme: ThemePreset;
   isDrawing?: boolean;
-  isCompact?: boolean;
+  sizePreset?: WheelSizePreset;
+  isViewerMode?: boolean;
+  isPreviewMonitor?: boolean;
   onWinnerLocked?: (winner: Participant, index: number) => void;
   onSpinComplete: (winners: Participant[]) => void;
 }
@@ -24,7 +26,9 @@ export function SpinWheel({
   spinRequest,
   theme,
   isDrawing = false,
-  isCompact = false,
+  sizePreset = 'lg',
+  isViewerMode = false,
+  isPreviewMonitor = false,
   onWinnerLocked,
   onSpinComplete,
 }: SpinWheelProps) {
@@ -61,7 +65,7 @@ export function SpinWheel({
     if (!ctx) return;
 
     const dpr = window.devicePixelRatio || 1;
-    const size = 440;
+    const size = 620;
     if (canvas.width !== size * dpr) {
       canvas.width = size * dpr;
       canvas.height = size * dpr;
@@ -73,11 +77,11 @@ export function SpinWheel({
 
     const cx = size / 2;
     const cy = size / 2;
-    const radius = size / 2 - 16;
+    const radius = size / 2 - 22;
 
     // Outer themed metallic rim
     ctx.beginPath();
-    ctx.arc(cx, cy, radius + 8, 0, Math.PI * 2);
+    ctx.arc(cx, cy, radius + 11, 0, Math.PI * 2);
     const rimGrad = ctx.createLinearGradient(0, 0, size, size);
     rimGrad.addColorStop(0, theme.accentBrightHex);
     rimGrad.addColorStop(0.5, theme.accentHex);
@@ -91,7 +95,7 @@ export function SpinWheel({
       ctx.fillStyle = theme.hubBgHex;
       ctx.fill();
       ctx.fillStyle = theme.accentBrightHex;
-      ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
+      ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('Belum ada peserta eligible', cx, cy);
@@ -126,11 +130,11 @@ export function SpinWheel({
       ctx.textBaseline = 'middle';
       ctx.fillStyle = palette.text;
 
-      const fontSize = segments.length > 22 ? 10.5 : segments.length > 14 ? 12 : 13.5;
+      const fontSize = segments.length > 22 ? 14.5 : segments.length > 14 ? 17 : 19.5;
       ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
 
       const label = p.name.length > 18 ? p.name.slice(0, 16) + '…' : p.name;
-      ctx.fillText(label, radius - 16, 0);
+      ctx.fillText(label, radius - 22, 0);
       ctx.restore();
     });
 
@@ -139,32 +143,32 @@ export function SpinWheel({
     const pulsePhase = Math.floor(performance.now() / 140) % 2;
     for (let i = 0; i < bulbCount; i++) {
       const angle = rotation + (i * Math.PI * 2) / bulbCount;
-      const sx = cx + Math.cos(angle) * (radius + 4);
-      const sy = cy + Math.sin(angle) * (radius + 4);
+      const sx = cx + Math.cos(angle) * (radius + 5.5);
+      const sy = cy + Math.sin(angle) * (radius + 5.5);
       const isLit = isDrawing ? (i + pulsePhase) % 2 === 0 : i % 2 === 0;
       ctx.beginPath();
-      ctx.arc(sx, sy, isLit ? 3.2 : 2.3, 0, Math.PI * 2);
+      ctx.arc(sx, sy, isLit ? 4.4 : 3.2, 0, Math.PI * 2);
       ctx.fillStyle = isLit ? '#FFFDF0' : '#4A3808';
       ctx.fill();
     }
 
     // Center hub
     ctx.beginPath();
-    ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 46, 0, Math.PI * 2);
     ctx.fillStyle = theme.hubBgHex;
     ctx.fill();
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
     ctx.strokeStyle = theme.accentHex;
     ctx.stroke();
 
     ctx.fillStyle = theme.accentBrightHex;
-    ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '800 15px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('LUMA', cx, cy - 5);
+    ctx.fillText('LUMA', cx, cy - 7);
     ctx.fillStyle = theme.accentHex;
-    ctx.font = '700 9px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('DRAW', cx, cy + 7);
+    ctx.font = '700 12px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('DRAW', cx, cy + 9);
 
     ctx.restore();
   };
@@ -311,26 +315,39 @@ export function SpinWheel({
         />
       </div>
 
-      {/* Wheel Canvas (fluidly adjusts to viewport height/width and shrinks smoothly when winners are shown) */}
-      <div
-        className={`relative rounded-full p-2 transition-all duration-500 ease-out ${
-          isCompact ? 'opacity-85' : 'opacity-100'
-        }`}
-        style={{
-          boxShadow: '0 0 60px var(--ld-glow)',
-          width: isCompact
-            ? 'min(26vh, 20vw, 220px)'
-            : 'min(48vh, 42vw, 430px)',
-          height: isCompact
-            ? 'min(26vh, 20vw, 220px)'
-            : 'min(48vh, 42vw, 430px)',
-        }}
-      >
-        <canvas
-          ref={canvasRef}
-          className="h-full w-full rounded-full"
-        />
-      </div>
+      {/* Wheel Canvas (dramatic viewport-fitted sizing based on operator preset) */}
+      {(() => {
+        const wheelDiameter = isPreviewMonitor
+          ? sizePreset === 'md'
+            ? '350px'
+            : sizePreset === 'full'
+            ? '500px'
+            : '430px'
+          : sizePreset === 'md'
+          ? 'min(48vh, 40vw, 420px)'
+          : sizePreset === 'full'
+          ? isViewerMode
+            ? 'min(72vh, 58vw, 680px)'
+            : 'min(62vh, 50vw, 560px)'
+          : isViewerMode
+          ? 'min(60vh, 48vw, 520px)'
+          : 'min(55vh, 45vw, 480px)';
+        return (
+          <div
+            className="relative rounded-full p-2 transition-all duration-500 ease-out"
+            style={{
+              boxShadow: '0 0 65px var(--ld-glow)',
+              width: wheelDiameter,
+              height: wheelDiameter,
+            }}
+          >
+            <canvas
+              ref={canvasRef}
+              className="h-full w-full rounded-full"
+            />
+          </div>
+        );
+      })()}
     </div>
   );
 }

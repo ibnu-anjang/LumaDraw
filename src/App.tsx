@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HistoryPanel } from './components/HistoryPanel';
+import { OperatorConsole } from './components/OperatorConsole';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { SlotSpinRequest } from './components/SlotDrum';
 import { WheelSpinRequest } from './components/SpinWheel';
@@ -653,6 +654,11 @@ export default function App() {
     setParticipants((prev) => prev.filter((p) => p.id !== id));
   };
 
+  const handleDeleteParticipantsBulk = (ids: string[]) => {
+    const idSet = new Set(ids);
+    setParticipants((prev) => prev.filter((p) => !idSet.has(p.id)));
+  };
+
   const handleClearPoolParticipants = (poolId: string) => {
     setParticipants((prev) =>
       prev.filter((p) => (p.poolId || DEFAULT_POOL_ID) !== poolId)
@@ -775,62 +781,117 @@ export default function App() {
   return (
     <div
       style={themeStyle}
-      className="bg-ballroom flex min-h-screen w-full text-white transition-colors duration-300"
+      className="bg-ballroom flex h-screen w-screen overflow-hidden text-white transition-colors duration-300"
     >
-      <StageDisplay
-        settings={settings}
-        onUpdateSettings={handleUpdateSettings}
-        prizes={prizes}
-        activePrizeId={activePrizeId}
-        activePoolName={activePool?.name}
-        onSelectPrize={(id) => {
-          setActivePrizeId(id);
-          setLastDrawnIds([]);
-          setStageWinnerDisplayMode('latest');
-        }}
-        onNextPrize={handleNextPrize}
-        hasNextAvailablePrize={Boolean(nextAvailablePrize)}
-        eligibleParticipants={eligibleParticipants}
-        totalPoolParticipants={activePoolParticipants.length}
-        history={history}
-        drawMode={drawMode}
-        onChangeDrawMode={(mode) => {
-          setSlotSpinRequest(null);
-          setWheelSpinRequest(null);
-          setDrawMode(mode);
-        }}
-        drawDuration={drawDuration}
-        onChangeDrawDuration={setDrawDuration}
-        drawCount={drawCount}
-        onChangeDrawCount={setDrawCount}
-        isDrawing={isDrawing}
-        countdownValue={countdownValue}
-        onStartDraw={() => startDrawWithPool()}
-        slotSpinRequest={slotSpinRequest}
-        wheelSpinRequest={wheelSpinRequest}
-        onDrawAnimationComplete={handleDrawAnimationComplete}
-        lastDrawnRecords={lastDrawnRecords}
-        stageWinnerDisplayMode={stageWinnerDisplayMode}
-        onChangeStageWinnerDisplayMode={setStageWinnerDisplayMode}
-        kocokLagiCount={kocokLagiCount}
-        onKocokLagi={handleKocokLagi}
-        onChangeWinnerZoom={handleChangeWinnerZoom}
-        onForfeitAndRedraw={handleForfeitAndRedraw}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={toggleFullscreen}
-        onToggleSettings={() => setIsSettingsOpen((prev) => !prev)}
-        onToggleHistory={() => setIsHistoryOpen((prev) => !prev)}
-        isHistoryOpen={isHistoryOpen}
-        isRecapOpen={isRecapOpen}
-        recapFilterPrizeId={recapFilterPrizeId}
-        onToggleRecap={() => setIsRecapOpen((prev) => !prev)}
-        onChangeRecapFilter={setRecapFilterPrizeId}
-        isViewerMode={effectiveViewerMode}
-        isStandaloneViewer={isStandaloneViewer}
-        viewerConnected={viewerConnected}
-        onToggleViewerPreview={() => setIsViewerPreview((prev) => !prev)}
-        onOpenViewerWindow={handleOpenViewerWindow}
-      />
+      {effectiveViewerMode ? (
+        <StageDisplay
+          settings={settings}
+          onUpdateSettings={handleUpdateSettings}
+          prizes={prizes}
+          activePrizeId={activePrizeId}
+          activePoolName={activePool?.name}
+          onSelectPrize={(id) => {
+            setActivePrizeId(id);
+            setLastDrawnIds([]);
+            setStageWinnerDisplayMode('latest');
+          }}
+          onNextPrize={handleNextPrize}
+          hasNextAvailablePrize={Boolean(nextAvailablePrize)}
+          eligibleParticipants={eligibleParticipants}
+          totalPoolParticipants={activePoolParticipants.length}
+          history={history}
+          drawMode={drawMode}
+          onChangeDrawMode={(mode) => {
+            setSlotSpinRequest(null);
+            setWheelSpinRequest(null);
+            setDrawMode(mode);
+          }}
+          drawDuration={drawDuration}
+          onChangeDrawDuration={setDrawDuration}
+          drawCount={drawCount}
+          onChangeDrawCount={setDrawCount}
+          isDrawing={isDrawing}
+          countdownValue={countdownValue}
+          onStartDraw={() => startDrawWithPool()}
+          slotSpinRequest={slotSpinRequest}
+          wheelSpinRequest={wheelSpinRequest}
+          onDrawAnimationComplete={handleDrawAnimationComplete}
+          lastDrawnRecords={lastDrawnRecords}
+          stageWinnerDisplayMode={stageWinnerDisplayMode}
+          onChangeStageWinnerDisplayMode={setStageWinnerDisplayMode}
+          kocokLagiCount={kocokLagiCount}
+          onKocokLagi={handleKocokLagi}
+          onChangeWinnerZoom={handleChangeWinnerZoom}
+          onForfeitAndRedraw={handleForfeitAndRedraw}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
+          onToggleSettings={() => setIsSettingsOpen((prev) => !prev)}
+          onToggleHistory={() => setIsHistoryOpen((prev) => !prev)}
+          isHistoryOpen={isHistoryOpen}
+          isRecapOpen={isRecapOpen}
+          recapFilterPrizeId={recapFilterPrizeId}
+          onToggleRecap={() => setIsRecapOpen((prev) => !prev)}
+          onChangeRecapFilter={setRecapFilterPrizeId}
+          isViewerMode={true}
+          isStandaloneViewer={isStandaloneViewer}
+          viewerConnected={viewerConnected}
+          onToggleViewerPreview={() => setIsViewerPreview((prev) => !prev)}
+          onOpenViewerWindow={handleOpenViewerWindow}
+        />
+      ) : (
+        <OperatorConsole
+          settings={settings}
+          onUpdateSettings={handleUpdateSettings}
+          prizes={prizes}
+          activePrizeId={activePrizeId}
+          activePoolName={activePool?.name}
+          onSelectPrize={(id) => {
+            setActivePrizeId(id);
+            setLastDrawnIds([]);
+            setStageWinnerDisplayMode('latest');
+          }}
+          onNextPrize={handleNextPrize}
+          hasNextAvailablePrize={Boolean(nextAvailablePrize)}
+          eligibleParticipants={eligibleParticipants}
+          totalPoolParticipants={activePoolParticipants.length}
+          history={history}
+          drawMode={drawMode}
+          onChangeDrawMode={(mode) => {
+            setSlotSpinRequest(null);
+            setWheelSpinRequest(null);
+            setDrawMode(mode);
+          }}
+          drawDuration={drawDuration}
+          onChangeDrawDuration={setDrawDuration}
+          drawCount={drawCount}
+          onChangeDrawCount={setDrawCount}
+          isDrawing={isDrawing}
+          countdownValue={countdownValue}
+          onStartDraw={() => startDrawWithPool()}
+          slotSpinRequest={slotSpinRequest}
+          wheelSpinRequest={wheelSpinRequest}
+          onDrawAnimationComplete={handleDrawAnimationComplete}
+          lastDrawnRecords={lastDrawnRecords}
+          stageWinnerDisplayMode={stageWinnerDisplayMode}
+          onChangeStageWinnerDisplayMode={setStageWinnerDisplayMode}
+          kocokLagiCount={kocokLagiCount}
+          onKocokLagi={handleKocokLagi}
+          onChangeWinnerZoom={handleChangeWinnerZoom}
+          onForfeitAndRedraw={handleForfeitAndRedraw}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
+          onToggleSettings={() => setIsSettingsOpen((prev) => !prev)}
+          onToggleHistory={() => setIsHistoryOpen((prev) => !prev)}
+          isHistoryOpen={isHistoryOpen}
+          isRecapOpen={isRecapOpen}
+          recapFilterPrizeId={recapFilterPrizeId}
+          onToggleRecap={() => setIsRecapOpen((prev) => !prev)}
+          onChangeRecapFilter={setRecapFilterPrizeId}
+          viewerConnected={viewerConnected}
+          onToggleViewerPreview={() => setIsViewerPreview((prev) => !prev)}
+          onOpenViewerWindow={handleOpenViewerWindow}
+        />
+      )}
 
       {!isFullscreen && !effectiveViewerMode && (
         <HistoryPanel
@@ -854,6 +915,7 @@ export default function App() {
           onAddParticipants={handleAddParticipants}
           onUpdateParticipant={handleUpdateParticipant}
           onDeleteParticipant={handleDeleteParticipant}
+          onDeleteParticipantsBulk={handleDeleteParticipantsBulk}
           onClearPoolParticipants={handleClearPoolParticipants}
           prizes={prizes}
           onAddPrize={handleAddPrize}

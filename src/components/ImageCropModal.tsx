@@ -162,7 +162,9 @@ export function ImageCropModal({
                           }
                     }
                   >
-                    {opt.label}
+                    {targetKind === 'prize' && opt.id === '16:9'
+                      ? '16:9 (Sesuai Layar Panggung)'
+                      : opt.label}
                   </button>
                 );
               })}
@@ -185,6 +187,12 @@ export function ImageCropModal({
               </span>
             </div>
           </div>
+
+          {targetKind === 'prize' && (
+            <div className="text-[11px] text-white/60">
+              Rasio <strong style={{ color: 'var(--ld-accent-bright)' }}>16:9</strong> sama persis dengan frame foto hadiah di layar viewer panggung agar tidak terpotong atau gepeng.
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-3 pt-1">
             <button

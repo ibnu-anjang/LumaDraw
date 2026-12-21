@@ -17,17 +17,18 @@
 
 ## Fitur Utama
 
-### 1. Stage View & Dual-Screen Viewer (`?view=stage`)
+### 1. Console Operator & Dual-Screen Viewer (`?view=stage`)
+- **Console Operator + Live Mini-Preview 16:9**: Layout `100vh` tanpa scroll yang memisahkan monitor preview 16:9, control deck hadiah/aksi, dan panel riwayat kanan agar seluruh kontrol tetap terlihat rapi di layar laptop.
 - **Dual-Screen Extended Display**: Buka jendela **Layar Viewer** (`/?view=stage`) untuk digeser ke layar proyektor/LED, sementara laptop operator memegang kendali penuh. Keduanya sinkron real-time melalui `BroadcastChannel`.
 - **Duplicate Display Mode (`V`)**: Tekan `V` untuk menyembunyikan seluruh tombol operator pada 1 layar yang sama.
 - **Zero-Scroll Fit-to-Screen**: Layar Viewer dikunci ke `h-screen w-screen overflow-hidden` dengan **Auto-Fit Grid** & ukuran font dinamis (`clamp()`) untuk 1 hingga 10+ pemenang sekaligus.
-- **Custom Branding**: Upload **Logo Acara**, pilih **Judul Teks** atau **Gambar Judul / Banner**, atur styling frame (`Tanpa Border`, `Border Emas`, `Card Kaca`, `Latar Putih`), posisi watermark *"Powered by LumaDraw"*, serta crop & resize gambar langsung di browser (`react-easy-crop`).
+- **Custom Branding & Crop 16:9**: Upload **Logo Acara**, pilih **Judul Teks** atau **Gambar Judul / Banner**, atur styling frame (`Tanpa Border`, `Border Emas`, `Card Kaca`, `Latar Putih`), posisi watermark *"Powered by LumaDraw"*, serta crop & resize gambar langsung di browser (`react-easy-crop`) dengan preview dan rasio `16:9` yang konsisten dengan frame layar panggung.
 - **4 Preset Tema + Custom Color Picker**: *Emerald Gold*, *Royal Navy Gold*, *Velvet Burgundy*, *Obsidian Silver*, atau atur bebas warna latar, aksen, dan segmen roda undian.
 
 ### 2. Mekanik Undian & Kontrol Operator
 - **2 Mode Undian**:
   - **Rolling Slot Drum**: Guliran fisik vertikal mulus 60fps dengan garis bidik tengah.
-  - **Spinning Wheel**: Roda putar HTML5 Canvas dengan jarum penunjuk akurat, LED marquee, *live pointer ticker*, dan transisi *Winner Reveal* yang dominan saat berhenti.
+  - **Spinning Wheel**: Roda putar HTML5 Canvas dengan pengaturan diameter (*Sedang*, *Besar*, *Penuh / Maks*), jarum penunjuk akurat, LED marquee, *live pointer ticker*, dan transisi halus yang menyembunyikan roda saat kartu pemenang tampil penuh.
 - **Kontrol Alur Pemenang**:
   - **Stay on Active Prize**: Tetap berada di hadiah aktif setelah kocokan selesai agar MC/operator dapat memverifikasi kehadiran pemenang.
   - **Hanguskan & Undi Ulang** / **Hanguskan per Pemenang**: Mengembalikan kuota hadiah dan mencatat status `Hangus` di riwayat audit.
@@ -35,7 +36,10 @@
   - **Tampilkan Semua Pemenang (`A`)**: Menampilkan hanya pemenang pengganti saat kocok ulang, lalu menggabungkan seluruh pemenang sah hadiah tersebut di panggung & layar Viewer dengan 1 klik.
   - **Recap Pemenang (`W`)**: Overlay rekap seluruh pemenang (bisa difilter per hadiah) di panggung & layar Viewer.
   - **Zoom In / Zoom Out (`+` / `-`)**: Penyesuaian ukuran nama pemenang per hadiah, tersimpan otomatis di `localStorage`.
-- **Multi-Pool Peserta**: Buat banyak grup peserta (*Semua Peserta*, *VIP*, *Member*) dan hubungkan ke masing-masing hadiah, lengkap dengan batas menang per peserta (`1x`, `Maks 2x`, atau `Bebas`).
+- **Manajemen Peserta & Keamanan Data**:
+  - **Multi-Pool Peserta**: Pool default *Semua Peserta* aktif otomatis; buat grup khusus (*VIP*, *Member*) bila diperlukan.
+  - **Rapid Entry Modal**: Tambah peserta manual beruntun cukup tekan `Enter` (input auto-reset & auto-focus tanpa menutup modal), plus import Excel/CSV/Paste WhatsApp.
+  - **Multi-Select & Verifikasi Hapus 2 Langkah**: Pilih beberapa peserta untuk hapus massal serta konfirmasi centang 2 langkah saat menghapus peserta maupun hadiah.
 - **Audio & Efek**: Web Audio API synthesizer (detak dinamis, countdown `3-2-1`, fanfare kemenangan) + konfeti (`canvas-confetti`).
 - **Riwayat & Ekspor 1-Klik**: Panel riwayat otomatis (`H`) dengan ekspor ke `.xlsx`, `.csv`, dan Salin Teks WhatsApp.
 
@@ -72,37 +76,43 @@ npm run build
 
 ---
 
-## Deployment & Maintenance dengan Docker (Server / VPS)
+## Deployment & Maintenance dengan Docker (Quick Start & DevOps)
 
 Aplikasi dikemas dengan multi-stage Docker (`node:22-alpine` → `nginx:1.27-alpine`) lengkap dengan endpoint `/healthz` dan healthcheck container.
 
-### 1. Jalankan Pertama Kali
+### 1. Start Cepat (1 Perintah / Klik Ganda)
 
 ```bash
-cp .env.example .env   # Opsional: sesuaikan PORT (default 8080)
-docker compose up -d --build
+./start.sh            # Nyalakan container, cek /healthz, dan langsung buka browser
+./start.sh --build    # Rebuild image sebelum menyalakan
+./stop.sh             # Hentikan container dengan aman
 ```
+
+Jika ingin ikon **klik ganda di Desktop Linux**:
+
+```bash
+./scripts/install-desktop.sh
+```
+
+Perintah di atas memasang shortcut `LumaDraw-Start.desktop` dan `LumaDraw-Stop.desktop` sehingga cukup klik ganda untuk menjalankan atau mematikan aplikasi.
 
 Akses aplikasi di `http://localhost:8080` (dan `http://localhost:8080/?view=stage` untuk Layar Viewer).
 
-### 2. Update Cepat di Server
+### 2. Update Cepat & DevOps Commands (`Makefile`)
 
 ```bash
-./scripts/update.sh
+./scripts/update.sh   # Pull Git + rebuild Docker + verifikasi /healthz + prune image lama
 ```
 
-Atau secara manual:
+Atau gunakan `make`:
 
 ```bash
-git pull --ff-only
-docker compose up -d --build
-```
-
-### 3. Cek Status & Matikan Container
-
-```bash
-docker compose ps
-docker compose down
+make start            # Jalankan & buka browser
+make build-start      # Build ulang & jalankan
+make update           # Pull & redeploy server
+make logs             # Pantau log Nginx container
+make status           # Cek status & healthcheck
+make stop             # Matikan container
 ```
 
 ---
@@ -113,15 +123,21 @@ docker compose down
 LumaDraw/
 ├── .github/workflows/ci.yml   # CI check (typecheck, vite build, docker build)
 ├── public/lumadrawlogo.jpeg   # Logo default LumaDraw
-├── scripts/update.sh          # Script update 1-perintah untuk server
+├── scripts/
+│   ├── install-desktop.sh     # Pasang shortcut klik ganda di Desktop Linux
+│   └── update.sh              # Script update 1-perintah untuk server
 ├── src/
-│   ├── components/            # StageDisplay, SpinWheel, SlotDrum, PrizeShowcaseCard,
-│   │                          # SettingsDrawer, HistoryPanel, ImageCropModal, WinnerRecapModal, ConfirmModal
+│   ├── components/            # OperatorConsole, StageDisplay, SpinWheel, SlotDrum, PrizeShowcaseCard,
+│   │                          # SettingsDrawer, ParticipantModal, PrizeFormModal, HistoryPanel,
+│   │                          # ImageCropModal, WinnerRecapModal, ConfirmModal
 │   ├── data/sampleData.ts     # Data contoh awal (20 peserta & 4 hadiah)
 │   ├── types/index.ts         # Tipe TypeScript terpusat
 │   └── utils/                 # audio.ts, export.ts, image.ts, storage.ts, sync.ts, themes.ts
 ├── Dockerfile
+├── Makefile                   # Shortcut perintah maintenance DevOps
 ├── docker-compose.yml
+├── start.sh                   # Launcher 1-perintah + tunggu healthcheck + buka browser
+├── stop.sh                    # Shutdown container aman
 ├── LICENSE
 └── nginx.conf
 ```

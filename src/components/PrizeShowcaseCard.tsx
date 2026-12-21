@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Crown, Gift, ShoppingBag, Ticket, Trophy, Users } from 'lucide-react';
 import { DrawRecord, Participant, Prize } from '../types';
 
@@ -48,6 +49,11 @@ export function PrizeShowcaseCard({
 }: PrizeShowcaseCardProps) {
   const IconComponent = getContextualPrizeIcon(prize);
   const categoryLabel = prize?.category?.trim() || '';
+  const [imageFit, setImageFit] = useState<'cover' | 'contain'>('cover');
+
+  useEffect(() => {
+    setImageFit('cover');
+  }, [prize?.imageUrl]);
 
   return (
     <div
@@ -58,11 +64,9 @@ export function PrizeShowcaseCard({
         color: 'var(--ld-text-main)',
       }}
     >
-      {/* Prize Visual / Photo Area */}
+      {/* Prize Visual / Photo Area (locked 16:9 matching cropper so what you crop is what viewers see) */}
       <div
-        className={`relative w-full overflow-hidden ${
-          isViewerMode ? 'aspect-[16/10] max-h-[30vh]' : 'aspect-[16/10] max-h-[32vh]'
-        }`}
+        className="relative aspect-video w-full overflow-hidden"
         style={{
           background:
             'radial-gradient(circle at 30% 25%, var(--ld-accent-soft) 0%, transparent 55%), linear-gradient(145deg, var(--ld-bg-top) 0%, var(--ld-bg-mid) 60%, var(--ld-bg-bot) 100%)',
@@ -73,9 +77,16 @@ export function PrizeShowcaseCard({
             <img
               src={prize.imageUrl}
               alt={prize.name}
-              className={`h-full w-full object-cover transition-transform duration-700 ease-out ${
-                hasRecentWinner ? 'scale-108' : 'group-hover:scale-105'
-              }`}
+              onLoad={(e) => {
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (naturalWidth && naturalHeight) {
+                  const ratio = naturalWidth / naturalHeight;
+                  setImageFit(Math.abs(ratio - 16 / 9) <= 0.12 ? 'cover' : 'contain');
+                }
+              }}
+              className={`h-full w-full transition-transform duration-700 ease-out ${
+                imageFit === 'cover' ? 'object-cover' : 'object-contain p-1.5'
+              } ${hasRecentWinner ? 'scale-108' : 'group-hover:scale-105'}`}
             />
             <div
               className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${

@@ -1,12 +1,9 @@
-import { useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
+import { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   Check,
   CheckCircle2,
-  Download,
-  FileSpreadsheet,
   FolderPlus,
   Gift,
   GripVertical,
@@ -17,7 +14,6 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   UserPlus,
@@ -33,11 +29,13 @@ import {
   Prize,
   WatermarkPosition,
   WatermarkSize,
+  WheelSizePreset,
 } from '../types';
-import { downloadParticipantTemplateXlsx } from '../utils/export';
 import { getThemePreset, THEME_LIST } from '../utils/themes';
 import { ConfirmModal } from './ConfirmModal';
 import { CropTargetKind, ImageCropModal } from './ImageCropModal';
+import { ParticipantModal } from './ParticipantModal';
+import { PrizeFormModal } from './PrizeFormModal';
 
 interface SettingsDrawerProps {
   isOpen: boolean;
@@ -50,6 +48,7 @@ interface SettingsDrawerProps {
   onAddParticipants: (newList: Participant[], replacePoolId?: string) => void;
   onUpdateParticipant: (id: string, name: string, info: string) => void;
   onDeleteParticipant: (id: string) => void;
+  onDeleteParticipantsBulk: (ids: string[]) => void;
   onClearPoolParticipants: (poolId: string) => void;
   prizes: Prize[];
   onAddPrize: (prize: Omit<Prize, 'id'>) => void;
@@ -70,24 +69,6 @@ interface SettingsDrawerProps {
 
 type TabKey = 'appearance' | 'participants' | 'prizes';
 
-const CATEGORY_QUICK_TAGS = [
-  'Grand Prize',
-  'Doorprize',
-  'Voucher',
-  'Merchandise',
-  'VIP',
-] as const;
-
-function suggestCategoryFromName(name: string): string | null {
-  const lower = name.toLowerCase();
-  if (!lower.trim()) return null;
-  if (/voucher|tiket|ticket|hotel|menginap|green fee|kupon/.test(lower)) return 'Voucher';
-  if (/grand|utama|mobil|motor|umrah|emas|gold|ev\b/.test(lower)) return 'Grand Prize';
-  if (/merch|kaos|jersey|topi|tumbler|tas|bag|stick|golf/.test(lower)) return 'Merchandise';
-  if (/vip|eksklusif|exclusive/.test(lower)) return 'VIP';
-  return null;
-}
-
 export function SettingsDrawer({
   isOpen,
   onClose,
@@ -99,6 +80,7 @@ export function SettingsDrawer({
   onAddParticipants,
   onUpdateParticipant,
   onDeleteParticipant,
+  onDeleteParticipantsBulk,
   onClearPoolParticipants,
   prizes,
   onAddPrize,
@@ -116,10 +98,10 @@ export function SettingsDrawer({
   const [activeTab, setActiveTab] = useState<TabKey>('appearance');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  const defaultPoolId = pools[0]?.id || 'pool-all';
+
   // Pool & Participants state
-  const [selectedPoolId, setSelectedPoolId] = useState<string>(
-    () => pools[0]?.id || 'pool-all'
-  );
+  const [selectedPoolId, setSelectedPoolId] = useState<string>(defaultPoolId);
   const [newPoolName, setNewPoolName] = useState('');
   const [showNewPoolForm, setShowNewPoolForm] = useState(false);
   const [renamingPoolId, setRenamingPoolId] = useState<string | null>(null);
@@ -127,26 +109,16 @@ export function SettingsDrawer({
   const [poolToDelete, setPoolToDelete] = useState<ParticipantPool | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [quickName, setQuickName] = useState('');
-  const [quickInfo, setQuickInfo] = useState('');
   const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
   const [editPartName, setEditPartName] = useState('');
   const [editPartInfo, setEditPartInfo] = useState('');
-  const [showBulkImport, setShowBulkImport] = useState(false);
-  const [skipDuplicates, setSkipDuplicates] = useState(true);
-  const [bulkText, setBulkText] = useState('');
+  const [isParticipantModalOpen, setIsParticipantModalOpen] = useState(false);
+  const [selectedParticipantIds, setSelectedParticipantIds] = useState<string[]>([]);
 
-  // Prizes state
-  const [newPrizeCategory, setNewPrizeCategory] = useState('');
-  const [newPrizeName, setNewPrizeName] = useState('');
-  const [newPrizeQuota, setNewPrizeQuota] = useState(1);
-  const [newPrizePoolId, setNewPrizePoolId] = useState<string>(
-    () => pools[0]?.id || 'pool-all'
-  );
-  const [newPrizeImage, setNewPrizeImage] = useState<string>('');
-  const [editingPrizeId, setEditingPrizeId] = useState<string | null>(null);
-  const [editPrizeCategory, setEditPrizeCategory] = useState('');
-  const [editPrizeName, setEditPrizeName] = useState('');
+  // Prize Modal & Reorder state
+  const [isPrizeModalOpen, setIsPrizeModalOpen] = useState(false);
+  const [editingPrizeTarget, setEditingPrizeTarget] = useState<Prize | null>(null);
+  const [prizeDraftImageUrl, setPrizeDraftImageUrl] = useState<string>('');
   const [draggedPrizeIdx, setDraggedPrizeIdx] = useState<number | null>(null);
   const [dragOverPrizeIdx, setDragOverPrizeIdx] = useState<number | null>(null);
 
@@ -155,20 +127,17 @@ export function SettingsDrawer({
     src: string;
     kind: CropTargetKind;
     preserveTransparency: boolean;
-    targetPrizeId?: string;
   } | null>(null);
 
-  // Modals
+  // Confirmation Modals
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [confirmClearParticipantsOpen, setConfirmClearParticipantsOpen] = useState(false);
-
-  const suggestedCategory = useMemo(() => {
-    const sug = suggestCategoryFromName(newPrizeName);
-    if (!sug || newPrizeCategory.trim().toLowerCase() === sug.toLowerCase()) {
-      return null;
-    }
-    return sug;
-  }, [newPrizeName, newPrizeCategory]);
+  const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<
+    | { type: 'single-participant'; participant: Participant }
+    | { type: 'bulk-participants'; ids: string[] }
+    | { type: 'prize'; prize: Prize }
+    | null
+  >(null);
 
   if (!isOpen) return null;
 
@@ -183,10 +152,10 @@ export function SettingsDrawer({
   };
 
   const activePool = pools.find((p) => p.id === selectedPoolId) || pools[0];
-  const currentPoolId = activePool?.id || 'pool-all';
+  const currentPoolId = activePool?.id || defaultPoolId;
 
   const poolParticipants = participants.filter(
-    (p) => (p.poolId || 'pool-all') === currentPoolId
+    (p) => (p.poolId || defaultPoolId) === currentPoolId
   );
 
   const filteredParticipants = poolParticipants.filter((p) => {
@@ -196,11 +165,7 @@ export function SettingsDrawer({
   });
 
   // Trigger ImageCropModal for any uploaded image file
-  const openCropForFile = (
-    file: File,
-    kind: CropTargetKind,
-    targetPrizeId?: string
-  ) => {
+  const openCropForFile = (file: File, kind: CropTargetKind) => {
     const reader = new FileReader();
     reader.onload = () => {
       const preserveTransparency =
@@ -209,7 +174,6 @@ export function SettingsDrawer({
         src: String(reader.result),
         kind,
         preserveTransparency,
-        targetPrizeId,
       });
     };
     reader.readAsDataURL(file);
@@ -227,13 +191,8 @@ export function SettingsDrawer({
     } else if (cropSession.kind === 'backdrop') {
       handleSettingsPatch({ backdropUrl: croppedDataUrl }, 'Backdrop panggung diperbarui.');
     } else if (cropSession.kind === 'prize') {
-      if (cropSession.targetPrizeId) {
-        onUpdatePrizeImage(cropSession.targetPrizeId, croppedDataUrl);
-        showToast('Foto hadiah diperbarui.');
-      } else {
-        setNewPrizeImage(croppedDataUrl);
-        showToast('Foto hadiah siap ditambahkan.');
-      }
+      // Immediately update live preview inside PrizeFormModal!
+      setPrizeDraftImageUrl(croppedDataUrl);
     }
     setCropSession(null);
   };
@@ -247,60 +206,7 @@ export function SettingsDrawer({
     setSelectedPoolId(createdId);
     setNewPoolName('');
     setShowNewPoolForm(false);
-    showToast(`Pool "${trimmed}" dibuat.`);
-  };
-
-  // Participant handlers (scoped to currentPoolId)
-  const deduplicateIncoming = (incoming: Participant[], replacePool: boolean) => {
-    if (!skipDuplicates) return { unique: incoming, skippedCount: 0 };
-    const seen = new Set(
-      replacePool
-        ? []
-        : poolParticipants.map(
-            (p) => `${p.name.toLowerCase().trim()}|${p.info.toLowerCase().trim()}`
-          )
-    );
-    const unique: Participant[] = [];
-    let skippedCount = 0;
-
-    for (const item of incoming) {
-      const key = `${item.name.toLowerCase().trim()}|${item.info.toLowerCase().trim()}`;
-      if (seen.has(key)) {
-        skippedCount += 1;
-      } else {
-        seen.add(key);
-        unique.push(item);
-      }
-    }
-    return { unique, skippedCount };
-  };
-
-  const handleQuickAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    const name = quickName.trim();
-    if (!name) return;
-    const info = quickInfo.trim();
-
-    const { unique, skippedCount } = deduplicateIncoming(
-      [
-        {
-          id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          name,
-          info,
-          poolId: currentPoolId,
-        },
-      ],
-      false
-    );
-
-    if (unique.length > 0) {
-      onAddParticipants(unique);
-      setQuickName('');
-      setQuickInfo('');
-      showToast(`"${name}" ditambahkan ke ${activePool?.name}.`);
-    } else if (skippedCount > 0) {
-      showToast(`"${name}" sudah ada di pool ini.`);
-    }
+    showToast(`Daftar khusus "${trimmed}" dibuat.`);
   };
 
   const startEditParticipant = (p: Participant) => {
@@ -316,93 +222,51 @@ export function SettingsDrawer({
     showToast('Data peserta diperbarui.');
   };
 
-  const handleBulkPaste = (replacePool = false) => {
-    const lines = bulkText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-
-    if (lines.length === 0) return;
-
-    const parsed: Participant[] = lines
-      .map((line, idx) => {
-        const parts = line.includes('|')
-          ? line.split('|')
-          : line.includes('\t')
-          ? line.split('\t')
-          : [line, ''];
-        const name = (parts[0] || '').trim();
-        const info = parts.slice(1).join(' ').trim();
-        return {
-          id: `p-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-          name,
-          info,
-          poolId: currentPoolId,
-        };
-      })
-      .filter((p) => p.name.length > 0);
-
-    const { unique, skippedCount } = deduplicateIncoming(parsed, replacePool);
-    if (unique.length > 0 || replacePool) {
-      onAddParticipants(unique, replacePool ? currentPoolId : undefined);
-      setBulkText('');
-      showToast(
-        `${unique.length} peserta ${
-          replacePool ? `mengganti pool ${activePool?.name}` : `ditambahkan ke ${activePool?.name}`
-        }${skippedCount > 0 ? ` (${skippedCount} duplikat dilewati)` : ''}.`
-      );
-    } else {
-      showToast(`Semua ${skippedCount} baris sudah ada di pool ini.`);
-    }
+  // Open PrizeFormModal (Create or Edit)
+  const openCreatePrizeModal = () => {
+    setEditingPrizeTarget(null);
+    setPrizeDraftImageUrl('');
+    setIsPrizeModalOpen(true);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const openEditPrizeModal = (prize: Prize) => {
+    setEditingPrizeTarget(prize);
+    setPrizeDraftImageUrl(prize.imageUrl || '');
+    setIsPrizeModalOpen(true);
+  };
 
-    try {
-      const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: 'array' });
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: '' });
-
-      const parsed: Participant[] = [];
-      rows.forEach((row, idx) => {
-        const keys = Object.keys(row);
-        const nameKey =
-          keys.find((k) => /nama|name|peserta|participant/i.test(k)) || keys[0];
-        const infoKey =
-          keys.find((k) => /info|flight|perusahaan|company|club|keterangan/i.test(k)) || keys[1];
-
-        const name = String(row[nameKey] ?? '').trim();
-        const info = infoKey ? String(row[infoKey] ?? '').trim() : '';
-
-        if (name) {
-          parsed.push({
-            id: `xls-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-            name,
-            info,
-            poolId: currentPoolId,
-          });
-        }
+  const handlePrizeModalSave = (data: {
+    name: string;
+    category: string;
+    totalQuota: number;
+    poolId: string;
+    imageUrl?: string;
+  }) => {
+    if (editingPrizeTarget) {
+      onUpdatePrize(editingPrizeTarget.id, {
+        name: data.name,
+        category: data.category,
+        poolId: data.poolId,
       });
-
-      if (parsed.length > 0) {
-        const { unique, skippedCount } = deduplicateIncoming(parsed, false);
-        if (unique.length > 0) onAddParticipants(unique);
-        showToast(
-          `Impor ke ${activePool?.name}: ${unique.length} ditambahkan${
-            skippedCount > 0 ? `, ${skippedCount} duplikat dilewati` : ''
-          }.`
-        );
-      } else {
-        showToast('Tidak ada baris nama yang valid ditemukan.');
+      if (data.totalQuota !== editingPrizeTarget.totalQuota) {
+        onUpdatePrizeQuota(editingPrizeTarget.id, data.totalQuota);
       }
-    } catch {
-      showToast('Gagal membaca file Excel/CSV.');
+      onUpdatePrizeImage(editingPrizeTarget.id, data.imageUrl);
+      showToast(`Hadiah "${data.name}" diperbarui.`);
+    } else {
+      onAddPrize({
+        name: data.name,
+        category: data.category,
+        totalQuota: data.totalQuota,
+        remainingQuota: data.totalQuota,
+        poolId: data.poolId,
+        imageUrl: data.imageUrl,
+      });
+      showToast(`Hadiah "${data.name}" ditambahkan.`);
     }
-
-    e.target.value = '';
+    setIsPrizeModalOpen(false);
+    setEditingPrizeTarget(null);
+    setPrizeDraftImageUrl('');
   };
 
   // Custom Colors helpers
@@ -439,42 +303,6 @@ export function SettingsDrawer({
     updateCustomColor({ wheelPalette: nextWheel });
   };
 
-  // Prize handlers
-  const handleCreatePrize = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPrizeName.trim()) return;
-    const quota = Math.max(1, Math.floor(newPrizeQuota || 1));
-    onAddPrize({
-      category: newPrizeCategory.trim(),
-      name: newPrizeName.trim(),
-      totalQuota: quota,
-      remainingQuota: quota,
-      imageUrl: newPrizeImage || undefined,
-      poolId: newPrizePoolId || pools[0]?.id || 'pool-all',
-    });
-    setNewPrizeName('');
-    setNewPrizeCategory('');
-    setNewPrizeQuota(1);
-    setNewPrizeImage('');
-    showToast('Hadiah baru ditambahkan.');
-  };
-
-  const startEditPrize = (prize: Prize) => {
-    setEditingPrizeId(prize.id);
-    setEditPrizeCategory(prize.category);
-    setEditPrizeName(prize.name);
-  };
-
-  const saveEditPrize = (id: string) => {
-    if (!editPrizeName.trim()) return;
-    onUpdatePrize(id, {
-      category: editPrizeCategory.trim(),
-      name: editPrizeName.trim(),
-    });
-    setEditingPrizeId(null);
-    showToast('Hadiah diperbarui.');
-  };
-
   const tickerSpeedLabel =
     settings.tickerSpeedSeconds <= 16
       ? 'Cepat'
@@ -507,7 +335,7 @@ export function SettingsDrawer({
               Pengaturan Acara
             </h2>
             <p className="text-xs" style={{ color: 'var(--ld-text-muted)' }}>
-              Tampilan, multi-pool peserta, dan manajemen hadiah
+              Tampilan, daftar peserta, dan manajemen hadiah
             </p>
           </div>
           <button
@@ -520,7 +348,7 @@ export function SettingsDrawer({
           </button>
         </div>
 
-        {/* 3 Clean Primary Tabs */}
+        {/* 3 Primary Tabs */}
         <div className="grid grid-cols-3 gap-1.5 border-b border-white/10 bg-black/25 p-2.5">
           {(
             [
@@ -553,7 +381,7 @@ export function SettingsDrawer({
           })}
         </div>
 
-        {/* Toast Notification Banner */}
+        {/* Toast Banner */}
         {toastMsg && (
           <div className="mx-6 mt-4 flex items-center gap-2 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 animate-winner-pop">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
@@ -561,7 +389,7 @@ export function SettingsDrawer({
           </div>
         )}
 
-        {/* Tab Body */}
+        {/* Tab Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
           {/* ==================== TAB 1: TAMPILAN & ACARA ==================== */}
           {activeTab === 'appearance' && (
@@ -572,10 +400,9 @@ export function SettingsDrawer({
                   className="text-xs font-bold tracking-wider uppercase"
                   style={{ color: 'var(--ld-accent)' }}
                 >
-                  Judul Acara, Banner & Logo
+                  Judul Acara, Banner &amp; Logo
                 </div>
 
-                {/* Title Mode Switch */}
                 <div className="grid grid-cols-2 gap-2 rounded-xl bg-black/30 p-1">
                   <button
                     type="button"
@@ -755,10 +582,9 @@ export function SettingsDrawer({
                     </div>
                   </div>
 
-                  {/* Frame Style Selector */}
                   <div>
                     <div className="mb-1.5 text-[11px] font-semibold text-white/75">
-                      Styling Frame Logo & Banner Judul
+                      Styling Frame Logo &amp; Banner Judul
                     </div>
                     <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                       {(
@@ -775,10 +601,7 @@ export function SettingsDrawer({
                             key={st.id}
                             type="button"
                             onClick={() =>
-                              handleSettingsPatch(
-                                { logoFrameStyle: st.id },
-                                `Frame: ${st.label}.`
-                              )
+                              handleSettingsPatch({ logoFrameStyle: st.id }, `Frame: ${st.label}.`)
                             }
                             className="rounded-xl border px-2 py-1.5 text-[11px] font-bold transition cursor-pointer"
                             style={
@@ -802,7 +625,6 @@ export function SettingsDrawer({
                     </div>
                   </div>
 
-                  {/* Logo Size & Spacing Sliders */}
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {settings.eventLogoUrl && (
                       <div className="space-y-1">
@@ -825,7 +647,7 @@ export function SettingsDrawer({
                     )}
                     <div className="space-y-1">
                       <div className="flex justify-between text-[11px] text-white/70">
-                        <span>Jarak Logo & Judul</span>
+                        <span>Jarak Logo &amp; Judul</span>
                         <span>{settings.headerGap}px</span>
                       </div>
                       <input
@@ -842,11 +664,10 @@ export function SettingsDrawer({
                     </div>
                   </div>
 
-                  {/* LumaDraw Watermark Position & Size */}
                   {settings.eventLogoUrl && (
                     <div className="border-t border-white/10 pt-3 space-y-2">
                       <div className="text-[11px] font-semibold text-white/75">
-                        Posisi & Ukuran Watermark "Powered by LumaDraw"
+                        Posisi &amp; Ukuran Watermark "Powered by LumaDraw"
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {(
@@ -915,7 +736,7 @@ export function SettingsDrawer({
                     className="text-xs font-bold tracking-wider uppercase"
                     style={{ color: 'var(--ld-accent)' }}
                   >
-                    Tema Warna & Custom Color Picker
+                    Tema Warna &amp; Custom Color Picker
                   </span>
                   {settings.customColors && (
                     <button
@@ -933,7 +754,6 @@ export function SettingsDrawer({
                   )}
                 </div>
 
-                {/* 4 Presets */}
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {THEME_LIST.map((preset) => {
                     const selected =
@@ -978,10 +798,9 @@ export function SettingsDrawer({
                   })}
                 </div>
 
-                {/* Custom Color Pickers */}
                 <div className="border-t border-white/10 pt-3 space-y-3">
                   <div className="text-[11px] font-semibold text-white/80">
-                    Atur Warna Kustom (Langsung Update Panggung & Roda)
+                    Atur Warna Kustom (Langsung Update Panggung &amp; Roda)
                   </div>
 
                   <div className="grid grid-cols-3 gap-2.5">
@@ -1038,23 +857,74 @@ export function SettingsDrawer({
                 </div>
               </div>
 
-              {/* Sub-section 3: Running Text, Backdrop & Efek */}
+              {/* Sub-section 3: Spinning Wheel Size, Running Text, Backdrop & Efek */}
               <div className="rounded-2xl border border-white/10 bg-black/20 p-4 space-y-4">
                 <div
                   className="text-xs font-bold tracking-wider uppercase"
                   style={{ color: 'var(--ld-accent)' }}
                 >
-                  Running Text, Backdrop & Efek Panggung
+                  Ukuran Roda, Running Text &amp; Efek Panggung
+                </div>
+
+                {/* Spinning Wheel Size Preset */}
+                <div className="space-y-2">
+                  <div>
+                    <div className="text-xs font-bold text-white">
+                      Ukuran Diameter Spinning Wheel
+                    </div>
+                    <div className="text-[11px] text-white/60">
+                      Roda tampil besar saat berputar &amp; otomatis bersembunyi saat pemenang muncul
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'md', label: 'Sedang' },
+                        { id: 'lg', label: 'Besar' },
+                        { id: 'full', label: 'Penuh / Maks' },
+                      ] as { id: WheelSizePreset; label: string }[]
+                    ).map((sz) => {
+                      const active = settings.wheelSizePreset === sz.id;
+                      return (
+                        <button
+                          key={sz.id}
+                          type="button"
+                          onClick={() =>
+                            handleSettingsPatch(
+                              { wheelSizePreset: sz.id },
+                              `Ukuran roda: ${sz.label}.`
+                            )
+                          }
+                          className="rounded-xl border px-3 py-2 text-xs font-bold transition cursor-pointer"
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: 'var(--ld-accent)',
+                                  color: 'var(--ld-accent-contrast)',
+                                  borderColor: 'var(--ld-accent)',
+                                }
+                              : {
+                                  borderColor: 'rgba(255,255,255,0.15)',
+                                  backgroundColor: 'rgba(255,255,255,0.04)',
+                                  color: 'rgba(255,255,255,0.8)',
+                                }
+                          }
+                        >
+                          {sz.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Running Text Controls */}
-                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <label className="flex items-center justify-between gap-3 border-t border-white/10 pt-3 cursor-pointer">
                   <div>
                     <div className="text-xs font-bold text-white">
                       Aktifkan Running Text Pemenang
                     </div>
                     <div className="text-[11px] text-white/60">
-                      Pita berjalan di bagian bawah panggung & layar penonton
+                      Pita berjalan di bagian bawah panggung &amp; layar penonton
                     </div>
                   </div>
                   <input
@@ -1099,10 +969,10 @@ export function SettingsDrawer({
                 <label className="flex items-center justify-between gap-3 border-t border-white/10 pt-3 cursor-pointer">
                   <div>
                     <div className="text-xs font-bold text-white">
-                      Tampilkan Pemenang Hangus di Layar & Recap
+                      Tampilkan Pemenang Hangus di Layar &amp; Recap
                     </div>
                     <div className="text-[11px] text-white/60">
-                      Jika mati, nama Hangus otomatis hilang dari Running Text & Recap (tetap tercatat di riwayat/ekspor)
+                      Jika mati, nama Hangus otomatis hilang dari Running Text &amp; Recap (tetap tercatat di riwayat/ekspor)
                     </div>
                   </div>
                   <input
@@ -1202,7 +1072,7 @@ export function SettingsDrawer({
                   Reset Data Aplikasi
                 </div>
                 <p className="text-xs leading-relaxed text-white/70">
-                  Menghapus seluruh riwayat undian dan mengembalikan pool, peserta, hadiah, serta warna ke data awal.
+                  Menghapus seluruh riwayat undian dan mengembalikan daftar peserta, hadiah, serta warna ke data awal.
                 </p>
                 <button
                   type="button"
@@ -1216,59 +1086,92 @@ export function SettingsDrawer({
             </div>
           )}
 
-          {/* ==================== TAB 2: PESERTA (MULTI-POOL) ==================== */}
+          {/* ==================== TAB 2: PESERTA (CLEAN LIST + MODAL) ==================== */}
           {activeTab === 'participants' && (
             <>
-              {/* Pool / Group Management Bar */}
-              <div className="rounded-2xl border border-white/15 bg-black/25 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className="text-xs font-bold tracking-wider uppercase"
-                    style={{ color: 'var(--ld-accent)' }}
-                  >
-                    Pool / Grup Peserta
-                  </span>
+              {/* Clean Top Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
+                <div>
+                  <div className="text-sm font-bold text-white">
+                    {activePool?.name} ({poolParticipants.length} orang)
+                  </div>
+                  <div className="text-[11px] text-white/60">
+                    {pools.length === 1
+                      ? 'Seluruh hadiah otomatis memakai daftar ini'
+                      : 'Kelola peserta atau buat daftar khusus bila perlu'}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowNewPoolForm((p) => !p)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-white/20 bg-white/5 px-2.5 py-1 text-[11px] font-bold text-white/90 hover:bg-white/10 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-semibold text-white/80 hover:bg-white/10 cursor-pointer"
+                    title="Opsional: buat daftar khusus (mis. VIP / Sponsor)"
                   >
                     <FolderPlus className="h-3.5 w-3.5" style={{ color: 'var(--ld-accent)' }} />
-                    <span>+ Pool Baru</span>
+                    <span>Daftar Khusus</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsParticipantModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold hover:brightness-110 shadow cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--ld-accent)',
+                      color: 'var(--ld-accent-contrast)',
+                    }}
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    <span>Tambah / Import Peserta</span>
                   </button>
                 </div>
+              </div>
 
-                {showNewPoolForm && (
-                  <form onSubmit={handleAddPoolSubmit} className="flex gap-2">
-                    <input
-                      type="text"
-                      value={newPoolName}
-                      onChange={(e) => setNewPoolName(e.target.value)}
-                      placeholder="Nama pool baru (mis. VIP / Member)"
-                      className="flex-1 rounded-xl border border-white/20 px-3 py-1.5 text-xs text-white outline-none"
-                      style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                      autoFocus
-                    />
-                    <button
-                      type="submit"
-                      className="rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--ld-accent)',
-                        color: 'var(--ld-accent-contrast)',
-                      }}
-                    >
-                      Buat
-                    </button>
-                  </form>
-                )}
+              {/* Optional Create Custom Pool Inline Box */}
+              {showNewPoolForm && (
+                <form
+                  onSubmit={handleAddPoolSubmit}
+                  className="flex gap-2 rounded-2xl border border-white/15 bg-black/30 p-3"
+                >
+                  <input
+                    type="text"
+                    value={newPoolName}
+                    onChange={(e) => setNewPoolName(e.target.value)}
+                    placeholder="Nama daftar khusus baru (mis. VIP / Member)"
+                    className="flex-1 rounded-xl border border-white/20 px-3 py-2 text-xs text-white outline-none"
+                    style={{ backgroundColor: 'var(--ld-input-bg)' }}
+                    autoFocus
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl px-4 py-2 text-xs font-bold cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--ld-accent)',
+                      color: 'var(--ld-accent-contrast)',
+                    }}
+                  >
+                    Buat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPoolForm(false)}
+                    className="rounded-xl border border-white/15 px-3 py-2 text-xs text-white/75 hover:bg-white/10 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                </form>
+              )}
 
+              {/* Only show pool switcher pills when operator actually created >1 pool */}
+              {pools.length > 1 && (
                 <div className="flex flex-wrap gap-1.5">
                   {pools.map((pool) => {
                     const count = participants.filter(
-                      (p) => (p.poolId || 'pool-all') === pool.id
+                      (p) => (p.poolId || defaultPoolId) === pool.id
                     ).length;
                     const active = pool.id === currentPoolId;
-                    const isDefault = pool.id === pools[0]?.id;
+                    const isDefault = pool.id === defaultPoolId;
 
                     if (renamingPoolId === pool.id) {
                       return (
@@ -1306,7 +1209,7 @@ export function SettingsDrawer({
                     return (
                       <div
                         key={pool.id}
-                        className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition"
+                        className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition"
                         style={
                           active
                             ? {
@@ -1337,7 +1240,7 @@ export function SettingsDrawer({
                                 setRenamePoolDraft(pool.name);
                               }}
                               className="ml-1 opacity-70 hover:opacity-100 cursor-pointer"
-                              title="Ubah nama pool"
+                              title="Ubah nama daftar"
                             >
                               <Pencil className="h-3 w-3" />
                             </button>
@@ -1346,7 +1249,7 @@ export function SettingsDrawer({
                                 type="button"
                                 onClick={() => setPoolToDelete(pool)}
                                 className="opacity-70 hover:opacity-100 cursor-pointer"
-                                title="Hapus pool"
+                                title="Hapus daftar ini"
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
@@ -1356,148 +1259,6 @@ export function SettingsDrawer({
                       </div>
                     );
                   })}
-                </div>
-              </div>
-
-              {/* Quick-Add 1 Participant into Active Pool */}
-              <form
-                onSubmit={handleQuickAdd}
-                className="rounded-2xl border bg-black/20 p-4 space-y-3"
-                style={{ borderColor: 'var(--ld-card-border)' }}
-              >
-                <div className="flex items-center justify-between">
-                  <span
-                    className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase"
-                    style={{ color: 'var(--ld-accent-bright)' }}
-                  >
-                    <UserPlus className="h-4 w-4" style={{ color: 'var(--ld-accent)' }} />
-                    Tambah Cepat ke "{activePool?.name}"
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowBulkImport((prev) => !prev)}
-                    className="text-xs font-semibold hover:underline cursor-pointer"
-                    style={{ color: 'var(--ld-accent)' }}
-                  >
-                    {showBulkImport ? 'Tutup Import Massal' : '+ Import Excel / Paste'}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                  <input
-                    type="text"
-                    value={quickName}
-                    onChange={(e) => setQuickName(e.target.value)}
-                    placeholder="Nama Peserta (wajib)"
-                    className="sm:col-span-5 rounded-xl border border-white/15 px-3 py-2 text-xs text-white outline-none"
-                    style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                    required
-                  />
-                  <input
-                    type="text"
-                    value={quickInfo}
-                    onChange={(e) => setQuickInfo(e.target.value)}
-                    placeholder="Info / Flight / Perusahaan"
-                    className="sm:col-span-5 rounded-xl border border-white/15 px-3 py-2 text-xs text-white outline-none"
-                    style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                  />
-                  <button
-                    type="submit"
-                    className="sm:col-span-2 flex items-center justify-center gap-1 rounded-xl px-3 py-2 text-xs font-bold hover:brightness-110 cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--ld-accent)',
-                      color: 'var(--ld-accent-contrast)',
-                    }}
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>Tambah</span>
-                  </button>
-                </div>
-              </form>
-
-              {showBulkImport && (
-                <div className="rounded-2xl border border-white/15 bg-black/25 p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase"
-                      style={{ color: 'var(--ld-accent)' }}
-                    >
-                      <FileSpreadsheet className="h-4 w-4" />
-                      Import ke Pool "{activePool?.name}"
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={downloadParticipantTemplateXlsx}
-                        className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-white/85 hover:bg-white/10 cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5" style={{ color: 'var(--ld-accent)' }} />
-                        <span>Template .xlsx</span>
-                      </button>
-                      <label
-                        className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold cursor-pointer"
-                        style={{
-                          backgroundColor: 'var(--ld-accent-soft)',
-                          borderColor: 'var(--ld-card-border)',
-                          color: 'var(--ld-accent-bright)',
-                        }}
-                      >
-                        <Upload className="h-3.5 w-3.5" />
-                        <span>Upload .xlsx / .csv</span>
-                        <input
-                          type="file"
-                          accept=".xlsx,.xls,.csv"
-                          onChange={handleFileUpload}
-                          className="hidden"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  <textarea
-                    rows={4}
-                    value={bulkText}
-                    onChange={(e) => setBulkText(e.target.value)}
-                    placeholder={`Paste dari Excel atau ketik format Nama | Info per baris:\nBudi Santoso | Flight A - PT Astra`}
-                    className="w-full rounded-xl border border-white/15 p-3 text-xs text-white placeholder:text-white/35 outline-none"
-                    style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                  />
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 text-xs text-white/80 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={skipDuplicates}
-                        onChange={(e) => setSkipDuplicates(e.target.checked)}
-                        className="h-4 w-4"
-                        style={{ accentColor: 'var(--ld-accent)' }}
-                      />
-                      <span>Lewati duplikat otomatis</span>
-                    </label>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleBulkPaste(false)}
-                        disabled={!bulkText.trim()}
-                        className="rounded-xl px-3.5 py-1.5 text-xs font-bold hover:brightness-110 disabled:opacity-40 cursor-pointer"
-                        style={{
-                          backgroundColor: 'var(--ld-accent)',
-                          color: 'var(--ld-accent-contrast)',
-                        }}
-                      >
-                        + Tambahkan
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleBulkPaste(true)}
-                        disabled={!bulkText.trim()}
-                        className="rounded-xl border border-white/25 bg-transparent px-3.5 py-1.5 text-xs font-semibold text-white/90 hover:bg-white/10 disabled:opacity-40 cursor-pointer"
-                      >
-                        Ganti Isi Pool Ini
-                      </button>
-                    </div>
-                  </div>
                 </div>
               )}
 
@@ -1577,307 +1338,284 @@ export function SettingsDrawer({
                 </label>
               </div>
 
-              {/* Search & List */}
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={`Cari di pool ${activePool?.name}...`}
-                      className="w-full rounded-xl border border-white/15 py-2 pl-9 pr-3 text-xs text-white outline-none"
-                      style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                    />
-                  </div>
-                  {poolParticipants.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmClearParticipantsOpen(true)}
-                      className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 cursor-pointer"
-                    >
-                      Kosongkan Pool
-                    </button>
-                  )}
-                </div>
+              {/* Search & Clean Participant List */}
+              {(() => {
+                const filteredIds = filteredParticipants.map((p) => p.id);
+                const selectedSet = new Set(selectedParticipantIds);
+                const selectedInView = filteredIds.filter((id) => selectedSet.has(id));
+                const allFilteredSelected =
+                  filteredIds.length > 0 && selectedInView.length === filteredIds.length;
 
-                <div className="space-y-1.5">
-                  {filteredParticipants.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-white/15 py-8 text-center text-xs text-white/50">
-                      Belum ada peserta di pool ini.
-                    </div>
-                  ) : (
-                    filteredParticipants.map((p, idx) => {
-                      const isEditing = editingParticipantId === p.id;
-                      if (isEditing) {
-                        return (
-                          <div
-                            key={p.id}
-                            className="flex flex-wrap items-center gap-2 rounded-xl border bg-black/30 p-2.5"
-                            style={{ borderColor: 'var(--ld-accent)' }}
-                          >
-                            <input
-                              type="text"
-                              value={editPartName}
-                              onChange={(e) => setEditPartName(e.target.value)}
-                              onKeyDown={(e) => e.key === 'Enter' && saveEditParticipant(p.id)}
-                              className="flex-1 min-w-[140px] rounded-lg border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none"
-                              style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                              autoFocus
-                            />
-                            <input
-                              type="text"
-                              value={editPartInfo}
-                              onChange={(e) => setEditPartInfo(e.target.value)}
-                              onKeyDown={(e) => e.key === 'Enter' && saveEditParticipant(p.id)}
-                              placeholder="Info / Flight"
-                              className="flex-1 min-w-[140px] rounded-lg border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none"
-                              style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => saveEditParticipant(p.id)}
-                              className="rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"
-                              style={{
-                                backgroundColor: 'var(--ld-accent)',
-                                color: 'var(--ld-accent-contrast)',
-                              }}
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingParticipantId(null)}
-                              className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs text-white/75 hover:bg-white/10 cursor-pointer"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        );
-                      }
+                const toggleSelectAllFiltered = () => {
+                  if (allFilteredSelected) {
+                    const filteredSet = new Set(filteredIds);
+                    setSelectedParticipantIds((prev) =>
+                      prev.filter((id) => !filteredSet.has(id))
+                    );
+                  } else {
+                    setSelectedParticipantIds((prev) =>
+                      Array.from(new Set([...prev, ...filteredIds]))
+                    );
+                  }
+                };
 
-                      return (
-                        <div
-                          key={p.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2"
+                const toggleRowSelect = (id: string) => {
+                  setSelectedParticipantIds((prev) =>
+                    prev.includes(id)
+                      ? prev.filter((item) => item !== id)
+                      : [...prev, id]
+                  );
+                };
+
+                return (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder={`Cari nama di ${activePool?.name}...`}
+                          className="w-full rounded-xl border border-white/15 py-2 pl-9 pr-3 text-xs text-white outline-none"
+                          style={{ backgroundColor: 'var(--ld-input-bg)' }}
+                        />
+                      </div>
+                      {poolParticipants.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearParticipantsOpen(true)}
+                          className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 cursor-pointer"
                         >
-                          <div className="min-w-0">
-                            <div className="truncate text-sm font-semibold text-white">
-                              <span
-                                className="mr-2 text-xs opacity-70"
-                                style={{ color: 'var(--ld-accent)' }}
-                              >
-                                #{idx + 1}
-                              </span>
-                              {p.name}
-                            </div>
-                            {p.info && (
-                              <div className="truncate text-xs text-white/60">{p.info}</div>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => startEditParticipant(p)}
-                              className="rounded-lg p-1.5 text-white/65 hover:bg-white/10 hover:text-white cursor-pointer"
-                              title="Edit peserta"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteParticipant(p.id)}
-                              className="rounded-lg p-1.5 text-rose-300/70 hover:bg-rose-500/20 hover:text-rose-200 cursor-pointer"
-                              title="Hapus peserta"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                          Kosongkan
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Select-all header row */}
+                    {filteredParticipants.length > 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/25 px-3.5 py-2">
+                        <label className="flex items-center gap-2.5 text-xs font-semibold text-white/85 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={allFilteredSelected}
+                            onChange={toggleSelectAllFiltered}
+                            className="h-4 w-4 cursor-pointer"
+                            style={{ accentColor: 'var(--ld-accent)' }}
+                          />
+                          <span>
+                            Pilih Semua ({filteredParticipants.length} tampil)
+                          </span>
+                        </label>
+                        {searchQuery.trim() && (
+                          <span className="text-[11px] text-white/55">
+                            Hasil filter dari {poolParticipants.length} peserta
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Bulk Selection Quick Action Bar */}
+                    {selectedInView.length > 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/35 px-3.5 py-2.5">
+                        <span className="text-xs font-bold text-rose-200">
+                          {selectedInView.length} peserta dipilih
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedParticipantIds([])}
+                            className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/85 hover:bg-white/10 cursor-pointer"
+                          >
+                            Batal Pilih
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteConfirmTarget({
+                                type: 'bulk-participants',
+                                ids: selectedInView,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-rose-500 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Hapus Terpilih</span>
+                          </button>
                         </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      {filteredParticipants.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-white/15 py-10 text-center text-xs text-white/50">
+                          Belum ada peserta. Klik <strong>Tambah / Import Peserta</strong> di atas.
+                        </div>
+                      ) : (
+                        filteredParticipants.map((p, idx) => {
+                          const isEditing = editingParticipantId === p.id;
+                          const isChecked = selectedSet.has(p.id);
+
+                          if (isEditing) {
+                            return (
+                              <div
+                                key={p.id}
+                                className="flex flex-wrap items-center gap-2 rounded-xl border bg-black/30 p-2.5"
+                                style={{ borderColor: 'var(--ld-accent)' }}
+                              >
+                                <input
+                                  type="text"
+                                  value={editPartName}
+                                  onChange={(e) => setEditPartName(e.target.value)}
+                                  onKeyDown={(e) => e.key === 'Enter' && saveEditParticipant(p.id)}
+                                  className="flex-1 min-w-[140px] rounded-lg border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none"
+                                  style={{ backgroundColor: 'var(--ld-input-bg)' }}
+                                  autoFocus
+                                />
+                                <input
+                                  type="text"
+                                  value={editPartInfo}
+                                  onChange={(e) => setEditPartInfo(e.target.value)}
+                                  onKeyDown={(e) => e.key === 'Enter' && saveEditParticipant(p.id)}
+                                  placeholder="Info / Flight"
+                                  className="flex-1 min-w-[140px] rounded-lg border border-white/20 px-2.5 py-1.5 text-xs text-white outline-none"
+                                  style={{ backgroundColor: 'var(--ld-input-bg)' }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => saveEditParticipant(p.id)}
+                                  className="rounded-lg px-2.5 py-1.5 text-xs font-bold cursor-pointer"
+                                  style={{
+                                    backgroundColor: 'var(--ld-accent)',
+                                    color: 'var(--ld-accent-contrast)',
+                                  }}
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingParticipantId(null)}
+                                  className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs text-white/75 hover:bg-white/10 cursor-pointer"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            );
+                          }
+
+                          return (
+                            <div
+                              key={p.id}
+                              className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2 transition ${
+                                isChecked
+                                  ? 'border-rose-400/40 bg-rose-950/20'
+                                  : 'border-white/10 bg-black/20'
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={() => toggleRowSelect(p.id)}
+                                  className="h-4 w-4 shrink-0 cursor-pointer"
+                                  style={{ accentColor: 'var(--ld-accent)' }}
+                                  aria-label={`Pilih ${p.name}`}
+                                />
+                                <div className="min-w-0">
+                                  <div className="truncate text-sm font-semibold text-white">
+                                    <span
+                                      className="mr-2 text-xs opacity-70"
+                                      style={{ color: 'var(--ld-accent)' }}
+                                    >
+                                      #{idx + 1}
+                                    </span>
+                                    {p.name}
+                                  </div>
+                                  {p.info && (
+                                    <div className="truncate text-xs text-white/60">{p.info}</div>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => startEditParticipant(p)}
+                                  className="rounded-lg p-1.5 text-white/65 hover:bg-white/10 hover:text-white cursor-pointer"
+                                  title="Edit peserta"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDeleteConfirmTarget({
+                                      type: 'single-participant',
+                                      participant: p,
+                                    })
+                                  }
+                                  className="rounded-lg p-1.5 text-rose-300/70 hover:bg-rose-500/20 hover:text-rose-200 cursor-pointer"
+                                  title="Hapus peserta"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </>
           )}
 
-          {/* ==================== TAB 3: HADIAH (DRAG & DROP + MULTI-POOL) ==================== */}
+          {/* ==================== TAB 3: HADIAH (CLEAN LIST + MODAL) ==================== */}
           {activeTab === 'prizes' && (
             <>
-              <form
-                onSubmit={handleCreatePrize}
-                className="rounded-2xl border border-white/10 bg-black/25 p-4 space-y-3"
-              >
-                <div
-                  className="text-xs font-bold tracking-wider uppercase"
-                  style={{ color: 'var(--ld-accent)' }}
+              {/* Top Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
+                <div>
+                  <div className="text-sm font-bold text-white">
+                    Daftar Hadiah ({prizes.length} item)
+                  </div>
+                  <div className="text-[11px] text-white/60">
+                    Geser kartu atau klik ↑/↓ untuk menyusun urutan undian
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={openCreatePrizeModal}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold hover:brightness-110 shadow cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--ld-accent)',
+                    color: 'var(--ld-accent-contrast)',
+                  }}
                 >
-                  Tambah Hadiah Baru
-                </div>
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
-                  <div className="sm:col-span-7">
-                    <input
-                      type="text"
-                      value={newPrizeName}
-                      onChange={(e) => setNewPrizeName(e.target.value)}
-                      placeholder="Nama Hadiah (mis. Voucher Hotel 2 Malam)"
-                      className="w-full rounded-xl border border-white/15 px-3 py-2 text-xs text-white outline-none"
-                      style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                      required
-                    />
-                  </div>
-                  <div className="sm:col-span-5">
-                    <input
-                      type="text"
-                      value={newPrizeCategory}
-                      onChange={(e) => setNewPrizeCategory(e.target.value)}
-                      placeholder="Kategori (Opsional)"
-                      className="w-full rounded-xl border border-white/15 px-3 py-2 text-xs text-white outline-none"
-                      style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                    />
-                  </div>
-                </div>
-
-                {/* Quick-Tags + Auto-Suggest */}
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-semibold text-white/55 uppercase mr-1">
-                      Tag Cepat:
-                    </span>
-                    {CATEGORY_QUICK_TAGS.map((tag) => {
-                      const active = newPrizeCategory.trim() === tag;
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => setNewPrizeCategory(active ? '' : tag)}
-                          className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer"
-                          style={
-                            active
-                              ? {
-                                  backgroundColor: 'var(--ld-accent)',
-                                  color: 'var(--ld-accent-contrast)',
-                                  borderColor: 'var(--ld-accent)',
-                                }
-                              : {
-                                  borderColor: 'rgba(255,255,255,0.15)',
-                                  backgroundColor: 'rgba(255,255,255,0.05)',
-                                  color: 'rgba(255,255,255,0.8)',
-                                }
-                          }
-                        >
-                          {tag}
-                        </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      onClick={() => setNewPrizeCategory('')}
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition cursor-pointer ${
-                        newPrizeCategory.trim() === ''
-                          ? 'border-white/40 bg-white/15 text-white'
-                          : 'border-white/15 bg-transparent text-white/55 hover:text-white'
-                      }`}
-                    >
-                      Tanpa Kategori
-                    </button>
-                  </div>
-
-                  {suggestedCategory && (
-                    <button
-                      type="button"
-                      onClick={() => setNewPrizeCategory(suggestedCategory)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/25 cursor-pointer"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      <span>
-                        Saran kategori: <strong>{suggestedCategory}</strong> (Klik untuk pakai)
-                      </span>
-                    </button>
-                  )}
-                </div>
-
-                {/* Pool Source, Quota & Cropped Photo */}
-                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      value={newPrizePoolId}
-                      onChange={(e) => setNewPrizePoolId(e.target.value)}
-                      className="rounded-xl border border-white/15 px-2.5 py-1.5 text-xs font-semibold text-white outline-none cursor-pointer"
-                      style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                      title="Sumber Pool Peserta"
-                    >
-                      {pools.map((pl) => (
-                        <option key={pl.id} value={pl.id} className="bg-slate-950 text-white">
-                          Pool: {pl.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs text-white/75">Kuota:</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={newPrizeQuota}
-                        onChange={(e) => setNewPrizeQuota(Number(e.target.value))}
-                        className="w-16 rounded-xl border border-white/15 px-2.5 py-1.5 text-xs font-bold outline-none"
-                        style={{
-                          backgroundColor: 'var(--ld-input-bg)',
-                          color: 'var(--ld-accent-bright)',
-                        }}
-                      />
-                    </div>
-
-                    <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/85 hover:bg-white/10 cursor-pointer">
-                      <ImageIcon className="h-3.5 w-3.5" style={{ color: 'var(--ld-accent)' }} />
-                      <span>{newPrizeImage ? 'Foto Siap' : 'Foto + Crop'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) openCropForFile(f, 'prize');
-                          e.target.value = '';
-                        }}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold hover:brightness-110 cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--ld-accent)',
-                      color: 'var(--ld-accent-contrast)',
-                    }}
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>Tambah</span>
-                  </button>
-                </div>
-              </form>
-
-              <div className="flex items-center justify-between text-[11px] text-white/55 px-1">
-                <span>Geser kartu (drag-and-drop) atau pakai panah ↑/↓ untuk ubah urutan</span>
+                  <Plus className="h-4 w-4" />
+                  <span>Tambah Hadiah</span>
+                </button>
               </div>
 
-              {/* Prize List with Drag-and-Drop & Up/Down Reorder */}
+              {/* Prize List */}
               <div className="space-y-3">
                 {prizes.map((prize, idx) => {
-                  const isEditingPrize = editingPrizeId === prize.id;
                   const isDragOver = dragOverPrizeIdx === idx && draggedPrizeIdx !== idx;
-                  const prizePoolId = prize.poolId || pools[0]?.id || 'pool-all';
+                  const prizePoolId = prize.poolId || defaultPoolId;
+                  const usesCustomPool = prizePoolId !== defaultPoolId;
+                  const customPoolObj = usesCustomPool
+                    ? pools.find((pl) => pl.id === prizePoolId)
+                    : undefined;
+                  const customPoolCount = customPoolObj
+                    ? participants.filter((p) => (p.poolId || defaultPoolId) === customPoolObj.id)
+                        .length
+                    : 0;
 
                   return (
                     <div
                       key={prize.id}
-                      draggable={!isEditingPrize}
+                      draggable
                       onDragStart={() => setDraggedPrizeIdx(idx)}
                       onDragOver={(e) => {
                         e.preventDefault();
@@ -1941,142 +1679,60 @@ export function SettingsDrawer({
                             <img
                               src={prize.imageUrl}
                               alt={prize.name}
-                              className="h-12 w-12 shrink-0 rounded-xl border border-white/25 object-cover"
+                              className="h-12 w-16 shrink-0 rounded-xl border border-white/25 object-cover"
                             />
                           )}
 
-                          {isEditingPrize ? (
-                            <div className="flex-1 space-y-2">
-                              <input
-                                type="text"
-                                value={editPrizeName}
-                                onChange={(e) => setEditPrizeName(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && saveEditPrize(prize.id)}
-                                placeholder="Nama Hadiah"
-                                className="w-full rounded-lg border border-white/20 px-2.5 py-1 text-xs font-bold text-white outline-none"
-                                style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                                autoFocus
-                              />
-                              <input
-                                type="text"
-                                value={editPrizeCategory}
-                                onChange={(e) => setEditPrizeCategory(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && saveEditPrize(prize.id)}
-                                placeholder="Kategori (opsional)"
-                                className="w-full rounded-lg border border-white/20 px-2.5 py-1 text-xs outline-none"
-                                style={{
-                                  backgroundColor: 'var(--ld-input-bg)',
-                                  color: 'var(--ld-accent-bright)',
-                                }}
-                              />
-                              <div className="flex flex-wrap gap-1">
-                                {CATEGORY_QUICK_TAGS.map((tag) => (
-                                  <button
-                                    key={tag}
-                                    type="button"
-                                    onClick={() => setEditPrizeCategory(tag)}
-                                    className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] text-white/80 hover:bg-white/15 cursor-pointer"
-                                  >
-                                    {tag}
-                                  </button>
-                                ))}
-                                <button
-                                  type="button"
-                                  onClick={() => setEditPrizeCategory('')}
-                                  className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] text-white/60 hover:bg-white/15 cursor-pointer"
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-bold text-white/50">
+                                #{idx + 1}
+                              </span>
+                              {prize.category.trim() && (
+                                <span
+                                  className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
+                                  style={{
+                                    backgroundColor: 'var(--ld-accent-soft)',
+                                    color: 'var(--ld-accent-bright)',
+                                  }}
                                 >
-                                  Tanpa Kategori
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[10px] font-bold text-white/50">
-                                  #{idx + 1}
+                                  {prize.category}
                                 </span>
-                                {prize.category.trim() && (
-                                  <span
-                                    className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
-                                    style={{
-                                      backgroundColor: 'var(--ld-accent-soft)',
-                                      color: 'var(--ld-accent-bright)',
-                                    }}
-                                  >
-                                    {prize.category}
+                              )}
+                              {/* Only show pool badge if using a custom pool (keeps default Semua Peserta clean!) */}
+                              {customPoolObj && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
+                                  <Users className="h-2.5 w-2.5" />
+                                  <span>
+                                    {customPoolObj.name} ({customPoolCount})
                                   </span>
-                                )}
-                              </div>
-                              <h4 className="mt-1 truncate text-sm font-bold text-white">
-                                {prize.name}
-                              </h4>
+                                </span>
+                              )}
                             </div>
-                          )}
+                            <h4 className="mt-1 truncate text-sm font-bold text-white">
+                              {prize.name}
+                            </h4>
+                          </div>
                         </div>
 
                         <div className="flex items-center gap-1 shrink-0">
-                          {isEditingPrize ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => saveEditPrize(prize.id)}
-                                className="rounded-lg p-1.5 cursor-pointer"
-                                style={{
-                                  backgroundColor: 'var(--ld-accent)',
-                                  color: 'var(--ld-accent-contrast)',
-                                }}
-                                title="Simpan perubahan"
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingPrizeId(null)}
-                                className="rounded-lg border border-white/15 p-1.5 text-white/75 hover:bg-white/10 cursor-pointer"
-                                title="Batal"
-                              >
-                                <X className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => startEditPrize(prize)}
-                              className="rounded-lg p-1.5 text-white/75 hover:bg-white/10 transition cursor-pointer"
-                              title="Edit hadiah"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </button>
-                          )}
-
-                          <label
-                            className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 transition cursor-pointer"
-                            title="Upload & crop foto hadiah"
-                          >
-                            <ImageIcon className="h-4 w-4" />
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => {
-                                const f = e.target.files?.[0];
-                                if (f) openCropForFile(f, 'prize', prize.id);
-                                e.target.value = '';
-                              }}
-                              className="hidden"
-                            />
-                          </label>
-                          {prize.imageUrl && (
-                            <button
-                              type="button"
-                              onClick={() => onUpdatePrizeImage(prize.id, undefined)}
-                              className="rounded-lg px-2 py-1 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-                            >
-                              Hapus Foto
-                            </button>
-                          )}
                           <button
                             type="button"
-                            onClick={() => onDeletePrize(prize.id)}
+                            onClick={() => openEditPrizeModal(prize)}
+                            className="rounded-lg p-1.5 text-white/75 hover:bg-white/10 transition cursor-pointer"
+                            title="Edit hadiah & foto"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteConfirmTarget({
+                                type: 'prize',
+                                prize,
+                              })
+                            }
                             disabled={prizes.length <= 1}
                             className="rounded-lg p-1.5 text-rose-300/70 hover:bg-rose-500/20 hover:text-rose-200 disabled:opacity-30 cursor-pointer"
                             title="Hapus hadiah"
@@ -2087,24 +1743,7 @@ export function SettingsDrawer({
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-3">
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <select
-                            value={prizePoolId}
-                            onChange={(e) => {
-                              onUpdatePrize(prize.id, { poolId: e.target.value });
-                              showToast('Sumber pool hadiah diperbarui.');
-                            }}
-                            className="rounded-lg border border-white/15 px-2 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer"
-                            style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                            title="Sumber Peserta untuk hadiah ini"
-                          >
-                            {pools.map((pl) => (
-                              <option key={pl.id} value={pl.id} className="bg-slate-950 text-white">
-                                Pool: {pl.name}
-                              </option>
-                            ))}
-                          </select>
-
+                        <div className="flex items-center gap-2 text-xs">
                           <span className="text-white/70">Kuota:</span>
                           <input
                             type="number"
@@ -2190,6 +1829,35 @@ export function SettingsDrawer({
         </div>
       </aside>
 
+      {/* Focused Add/Edit Prize Pop-up Modal */}
+      <PrizeFormModal
+        isOpen={isPrizeModalOpen}
+        editingPrize={editingPrizeTarget}
+        pools={pools}
+        participants={participants}
+        defaultPoolId={defaultPoolId}
+        draftImageUrl={prizeDraftImageUrl}
+        onDraftImageChange={setPrizeDraftImageUrl}
+        onRequestCropPhoto={(file) => openCropForFile(file, 'prize')}
+        onClose={() => {
+          setIsPrizeModalOpen(false);
+          setEditingPrizeTarget(null);
+        }}
+        onSave={handlePrizeModalSave}
+      />
+
+      {/* Focused Add/Import Participant Pop-up Modal */}
+      <ParticipantModal
+        isOpen={isParticipantModalOpen}
+        pools={pools}
+        participants={participants}
+        defaultPoolId={defaultPoolId}
+        initialPoolId={currentPoolId}
+        onClose={() => setIsParticipantModalOpen(false)}
+        onAddParticipants={onAddParticipants}
+        onNotify={showToast}
+      />
+
       {/* Integrated Image Crop & Resize Modal */}
       <ImageCropModal
         isOpen={Boolean(cropSession)}
@@ -2209,7 +1877,7 @@ export function SettingsDrawer({
         onConfirm={() => {
           setConfirmResetOpen(false);
           onTotalReset();
-          setSelectedPoolId('pool-all');
+          setSelectedPoolId(defaultPoolId);
           showToast('Aplikasi di-reset ke data awal.');
         }}
         onCancel={() => setConfirmResetOpen(false)}
@@ -2217,35 +1885,95 @@ export function SettingsDrawer({
 
       <ConfirmModal
         isOpen={confirmClearParticipantsOpen}
-        title={`Kosongkan Pool "${activePool?.name}"`}
-        message={`Seluruh peserta di dalam pool "${activePool?.name}" akan dihapus.`}
+        title={`Kosongkan "${activePool?.name}"`}
+        message={`Seluruh peserta di dalam "${activePool?.name}" akan dihapus.`}
         confirmLabel="Ya, Kosongkan"
         variant="danger"
         onConfirm={() => {
           setConfirmClearParticipantsOpen(false);
           onClearPoolParticipants(currentPoolId);
-          showToast(`Pool "${activePool?.name}" dikosongkan.`);
+          setSelectedParticipantIds([]);
+          showToast(`"${activePool?.name}" dikosongkan.`);
         }}
         onCancel={() => setConfirmClearParticipantsOpen(false)}
       />
 
       <ConfirmModal
         isOpen={Boolean(poolToDelete)}
-        title={`Hapus Pool "${poolToDelete?.name}"`}
-        message={`Pool "${poolToDelete?.name}" beserta seluruh peserta di dalamnya akan dihapus. Hadiah yang memakai pool ini akan otomatis kembali ke pool utama.`}
-        confirmLabel="Ya, Hapus Pool"
+        title={`Hapus Daftar "${poolToDelete?.name}"`}
+        message={`Daftar "${poolToDelete?.name}" beserta seluruh peserta di dalamnya akan dihapus. Hadiah yang memakai daftar ini akan otomatis kembali ke ${pools[0]?.name || 'Semua Peserta'}.`}
+        confirmLabel="Ya, Hapus"
         variant="danger"
         onConfirm={() => {
           if (poolToDelete) {
             onDeletePool(poolToDelete.id);
             if (selectedPoolId === poolToDelete.id) {
-              setSelectedPoolId(pools[0]?.id || 'pool-all');
+              setSelectedPoolId(defaultPoolId);
             }
-            showToast(`Pool "${poolToDelete.name}" dihapus.`);
+            showToast(`Daftar "${poolToDelete.name}" dihapus.`);
           }
           setPoolToDelete(null);
         }}
         onCancel={() => setPoolToDelete(null)}
+      />
+      {/* 2-Step Verification Delete Modal (Single Participant / Bulk Participants / Prize) */}
+      <ConfirmModal
+        isOpen={Boolean(deleteConfirmTarget)}
+        title={
+          deleteConfirmTarget?.type === 'single-participant'
+            ? 'Hapus Peserta?'
+            : deleteConfirmTarget?.type === 'bulk-participants'
+            ? `Hapus ${deleteConfirmTarget.ids.length} Peserta Terpilih?`
+            : deleteConfirmTarget?.type === 'prize'
+            ? 'Hapus Hadiah?'
+            : ''
+        }
+        message={
+          deleteConfirmTarget?.type === 'single-participant'
+            ? `Anda akan menghapus peserta "${deleteConfirmTarget.participant.name}"${
+                deleteConfirmTarget.participant.info
+                  ? ` (${deleteConfirmTarget.participant.info})`
+                  : ''
+              } dari daftar ${activePool?.name || 'peserta'}.`
+            : deleteConfirmTarget?.type === 'bulk-participants'
+            ? `Anda akan menghapus ${deleteConfirmTarget.ids.length} peserta yang dipilih dari daftar ${
+                activePool?.name || 'peserta'
+              }.`
+            : deleteConfirmTarget?.type === 'prize'
+            ? `Anda akan menghapus hadiah "${deleteConfirmTarget.prize.name}" (Kuota ${deleteConfirmTarget.prize.totalQuota}).`
+            : ''
+        }
+        warningNote={
+          deleteConfirmTarget?.type === 'bulk-participants' ||
+          deleteConfirmTarget?.type === 'prize'
+            ? 'Peringatan: Tindakan penghapusan ini bersifat permanen dan tidak dapat dibatalkan.'
+            : undefined
+        }
+        requireVerification={true}
+        verificationLabel="Saya yakin ingin menghapus data ini"
+        confirmLabel="Hapus Permanen"
+        variant="danger"
+        onConfirm={() => {
+          if (!deleteConfirmTarget) return;
+          if (deleteConfirmTarget.type === 'single-participant') {
+            onDeleteParticipant(deleteConfirmTarget.participant.id);
+            setSelectedParticipantIds((prev) =>
+              prev.filter((id) => id !== deleteConfirmTarget.participant.id)
+            );
+            showToast(`Peserta "${deleteConfirmTarget.participant.name}" dihapus.`);
+          } else if (deleteConfirmTarget.type === 'bulk-participants') {
+            const deletedCount = deleteConfirmTarget.ids.length;
+            const deletedSet = new Set(deleteConfirmTarget.ids);
+            onDeleteParticipantsBulk(deleteConfirmTarget.ids);
+            setSelectedParticipantIds((prev) => prev.filter((id) => !deletedSet.has(id)));
+            showToast(`${deletedCount} peserta berhasil dihapus.`);
+          } else if (deleteConfirmTarget.type === 'prize') {
+            onDeletePrize(deleteConfirmTarget.prize.id);
+            showToast(`Hadiah "${deleteConfirmTarget.prize.name}" dihapus.`);
+          }
+          setDeleteConfirmTarget(null);
+        }}
+        onCancel={() => setDeleteConfirmTarget(null)}
       />
     </>
   );

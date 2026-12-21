@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS: EventSettings = {
   eventLogoUrl: '',
   lumaWatermarkPosition: 'bottom-right',
   lumaWatermarkSize: 'sm',
+  wheelSizePreset: 'lg',
 };
 
 export const SAMPLE_PRIZES: Prize[] = [

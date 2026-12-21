@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 
 interface ConfirmModalProps {
@@ -8,6 +8,9 @@ interface ConfirmModalProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'gold';
+  requireVerification?: boolean;
+  verificationLabel?: string;
+  warningNote?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -19,11 +22,20 @@ export function ConfirmModal({
   confirmLabel = 'Ya, Lanjutkan',
   cancelLabel = 'Batal',
   variant = 'danger',
+  requireVerification = false,
+  verificationLabel = 'Saya yakin ingin menghapus data ini',
+  warningNote,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const [verified, setVerified] = useState(false);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setVerified(false);
+      return;
+    }
+    setVerified(false);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCancel();
     };
@@ -33,9 +45,11 @@ export function ConfirmModal({
 
   if (!isOpen) return null;
 
+  const isConfirmDisabled = requireVerification && !verified;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[65] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
     >
@@ -70,7 +84,25 @@ export function ConfirmModal({
           </button>
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-[#F8F5EE]/80">{message}</p>
+        <p className="mt-4 text-sm leading-relaxed text-[#F8F5EE]/85">{message}</p>
+
+        {warningNote && (
+          <div className="mt-3 rounded-xl border border-rose-500/35 bg-rose-950/35 px-3.5 py-2.5 text-xs leading-relaxed text-rose-200">
+            {warningNote}
+          </div>
+        )}
+
+        {requireVerification && (
+          <label className="mt-4 flex items-center gap-2.5 rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 text-xs font-semibold text-white/90 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={verified}
+              onChange={(e) => setVerified(e.target.checked)}
+              className="h-4 w-4 shrink-0 cursor-pointer accent-rose-500"
+            />
+            <span>{verificationLabel}</span>
+          </label>
+        )}
 
         <div className="mt-6 flex items-center justify-end gap-3">
           <button
@@ -82,8 +114,13 @@ export function ConfirmModal({
           </button>
           <button
             type="button"
+            disabled={isConfirmDisabled}
             onClick={onConfirm}
-            className={`rounded-xl px-4 py-2 text-sm font-bold transition cursor-pointer ${
+            className={`rounded-xl px-4 py-2 text-sm font-bold transition ${
+              isConfirmDisabled
+                ? 'cursor-not-allowed opacity-40'
+                : 'cursor-pointer'
+            } ${
               variant === 'danger'
                 ? 'bg-rose-600 text-white hover:bg-rose-500'
                 : 'bg-gradient-to-r from-[#D4AF37] to-[#B58E24] text-[#041B11] hover:brightness-110'

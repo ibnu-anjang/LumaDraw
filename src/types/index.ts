@@ -48,6 +48,7 @@ export type WatermarkSize = 'sm' | 'md';
 export type TitleMode = 'text' | 'image';
 export type LogoFrameStyle = 'none' | 'thin-gold' | 'glass' | 'light-bg';
 export type StageWinnerDisplayMode = 'latest' | 'all';
+export type WheelSizePreset = 'md' | 'lg' | 'full';
 
 export interface CustomThemeColors {
   bgPrimary: string;
@@ -80,6 +81,7 @@ export interface EventSettings {
   eventLogoUrl?: string;
   lumaWatermarkPosition: WatermarkPosition;
   lumaWatermarkSize: WatermarkSize;
+  wheelSizePreset: WheelSizePreset;
 }
 
 export interface PersistedState {

@@ -41,7 +41,7 @@ export function HistoryPanel({
 
   return (
     <aside
-      className="fixed inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border-l shadow-2xl backdrop-blur-md lg:static lg:z-10 lg:h-screen lg:w-96 lg:shrink-0"
+      className="fixed inset-y-0 right-0 z-30 flex w-full max-w-sm flex-col border-l shadow-2xl backdrop-blur-md lg:static lg:z-10 lg:h-full lg:w-88 xl:w-96 lg:shrink-0"
       style={{
         backgroundColor: 'var(--ld-drawer-bg)',
         borderColor: 'var(--ld-card-border)',

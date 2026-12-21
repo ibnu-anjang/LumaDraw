@@ -86,6 +86,7 @@ interface StageDisplayProps {
   onToggleRecap: () => void;
   onChangeRecapFilter: (prizeId: string) => void;
   isViewerMode?: boolean;
+  isPreviewMonitor?: boolean;
   isStandaloneViewer?: boolean;
   viewerConnected?: boolean;
   onToggleViewerPreview?: () => void;
@@ -274,6 +275,7 @@ export function StageDisplay({
   onToggleRecap,
   onChangeRecapFilter,
   isViewerMode = false,
+  isPreviewMonitor = false,
   isStandaloneViewer = false,
   viewerConnected = false,
   onToggleViewerPreview,
@@ -490,12 +492,20 @@ export function StageDisplay({
   return (
     <div
       className={`relative flex flex-1 flex-col justify-between overflow-hidden px-4 py-3 sm:px-7 sm:py-4 ${
-        isViewerMode ? 'h-screen w-screen' : 'min-h-screen'
+        isPreviewMonitor
+          ? 'bg-ballroom h-[720px] w-[1280px] shrink-0'
+          : isViewerMode
+          ? 'h-screen w-screen'
+          : 'min-h-screen'
       }`}
     >
       {/* Custom Backdrop Image + Adjustable Dim Overlay */}
       {settings.backdropUrl && (
-        <div className="pointer-events-none fixed inset-0 z-0">
+        <div
+          className={`pointer-events-none inset-0 z-0 ${
+            isPreviewMonitor ? 'absolute' : 'fixed'
+          }`}
+        >
           <img
             src={settings.backdropUrl}
             alt="Stage Backdrop"
@@ -512,7 +522,7 @@ export function StageDisplay({
 
       {/* Festive Stage Spotlight Aura */}
       <div
-        className={`pointer-events-none absolute left-1/2 top-1/2 z-0 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-all duration-700 ${
+        className={`pointer-events-none left-1/2 top-1/2 z-0 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-all duration-700 absolute ${
           isBusy
             ? 'animate-spotlight scale-110 opacity-90'
             : hasRecentWinner
@@ -524,7 +534,11 @@ export function StageDisplay({
 
       {/* Dramatic 3-2-1 Countdown Overlay */}
       {countdownValue !== null && (
-        <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-black/65 backdrop-blur-sm">
+        <div
+          className={`inset-0 z-40 flex flex-col items-center justify-center bg-black/65 backdrop-blur-sm ${
+            isPreviewMonitor ? 'absolute' : 'fixed'
+          }`}
+        >
           <div
             className="mb-3 rounded-full border px-5 py-1.5 text-xs font-extrabold tracking-[0.25em] uppercase"
             style={{
@@ -545,20 +559,28 @@ export function StageDisplay({
         </div>
       )}
 
-      {/* Winner Recap Overlay (Shortcut W) */}
-      <WinnerRecapModal
-        isOpen={isRecapOpen}
-        filterPrizeId={recapFilterPrizeId}
-        onChangeFilterPrizeId={onChangeRecapFilter}
-        onClose={onToggleRecap}
-        history={history}
-        prizes={prizes}
-        showForfeited={settings.showForfeitedInViewer}
-        isViewerMode={isViewerMode}
-      />
+      {/* Winner Recap Overlay (Shortcut W) — rendered on standalone/preview viewer */}
+      {!isPreviewMonitor && (
+        <WinnerRecapModal
+          isOpen={isRecapOpen}
+          filterPrizeId={recapFilterPrizeId}
+          onChangeFilterPrizeId={onChangeRecapFilter}
+          onClose={onToggleRecap}
+          history={history}
+          prizes={prizes}
+          showForfeited={settings.showForfeitedInViewer}
+          isViewerMode={isViewerMode}
+        />
+      )}
 
       {/* TOP HEADER (Fixed/Compact height) */}
-      <header className="relative z-10 shrink-0 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <header
+        className={`relative z-10 shrink-0 flex gap-3 ${
+          isPreviewMonitor
+            ? 'flex-row items-center justify-between'
+            : 'flex-col lg:flex-row lg:items-center lg:justify-between'
+        }`}
+      >
         <div
           className="flex flex-wrap items-center"
           style={{ gap: `${settings.headerGap}px` }}
@@ -841,8 +863,16 @@ export function StageDisplay({
       </header>
 
       {/* MAIN BROADCAST SPLIT HERO STAGE (flex-1 min-h-0 fits screen without clipping card glows) */}
-      <main className="relative z-10 flex-1 min-h-0 w-full max-w-[1440px] mx-auto grid grid-cols-1 items-center gap-4 px-2 py-2 xl:grid-cols-12">
-        <section className="xl:col-span-4 flex flex-col justify-center min-h-0 p-2 sm:p-3">
+      <main
+        className={`relative z-10 flex-1 min-h-0 w-full max-w-[1440px] mx-auto grid items-center gap-4 px-2 py-2 ${
+          isPreviewMonitor ? 'grid-cols-12' : 'grid-cols-1 xl:grid-cols-12'
+        }`}
+      >
+        <section
+          className={`flex flex-col justify-center min-h-0 p-2 sm:p-3 ${
+            isPreviewMonitor ? 'col-span-4' : 'xl:col-span-4'
+          }`}
+        >
           <PrizeShowcaseCard
             prize={activePrize}
             prizes={prizes}
@@ -858,60 +888,77 @@ export function StageDisplay({
           />
         </section>
 
-        <section className="xl:col-span-8 flex h-full min-h-0 flex-col items-center justify-center p-2 sm:p-4">
+        <section
+          className={`flex h-full min-h-0 flex-col items-center justify-center p-2 sm:p-4 ${
+            isPreviewMonitor ? 'col-span-8' : 'xl:col-span-8'
+          }`}
+        >
           {drawMode === 'wheel' ? (
-            <div className="flex h-full min-h-0 w-full flex-col items-center justify-center gap-4 lg:flex-row">
-              <div className="shrink-0 flex items-center justify-center">
-                <SpinWheel
-                  participants={eligibleParticipants}
-                  spinRequest={wheelSpinRequest}
-                  theme={theme}
-                  isDrawing={isDrawing}
-                  isCompact={wheelSettledWithWinners}
-                  onWinnerLocked={handleWheelWinnerLocked}
-                  onSpinComplete={handleWheelComplete}
-                />
+            <div className="relative flex h-full min-h-0 w-full flex-col items-center justify-center">
+              {/* Wheel wrapper: big when idle/spinning; smoothly fades & scales out when winner card reveals */}
+              <div
+                aria-hidden={wheelSettledWithWinners}
+                className={`flex items-center justify-center gap-6 lg:flex-row flex-col transition-all duration-500 ease-out ${
+                  wheelSettledWithWinners
+                    ? 'pointer-events-none absolute inset-0 scale-75 opacity-0'
+                    : 'scale-100 opacity-100'
+                }`}
+              >
+                <div className="shrink-0 flex items-center justify-center">
+                  <SpinWheel
+                    participants={eligibleParticipants}
+                    spinRequest={wheelSpinRequest}
+                    theme={theme}
+                    isDrawing={isDrawing}
+                    sizePreset={settings.wheelSizePreset}
+                    isViewerMode={isViewerMode}
+                    isPreviewMonitor={isPreviewMonitor}
+                    onWinnerLocked={handleWheelWinnerLocked}
+                    onSpinComplete={handleWheelComplete}
+                  />
+                </div>
+
+                {/* Live locked list while spinning multiple winners */}
+                {isDrawing && wheelLockedWinners.length > 0 && (
+                  <div className="flex w-full max-w-sm flex-col gap-2.5">
+                    <div
+                      className="flex items-center gap-2 text-xs font-extrabold tracking-widest uppercase"
+                      style={{ color: 'var(--ld-accent-bright)' }}
+                    >
+                      <Sparkles className="h-4 w-4" style={{ color: 'var(--ld-accent)' }} />
+                      <span>Mengunci Pemenang...</span>
+                    </div>
+                    {wheelLockedWinners.map((winner, idx) => (
+                      <div
+                        key={`${winner.id}-${idx}`}
+                        className="animate-winner-pop rounded-2xl border-2 p-3.5 backdrop-blur-md glow-gold"
+                        style={{
+                          background:
+                            'linear-gradient(135deg, var(--ld-card-bg-elevated) 0%, var(--ld-card-bg) 100%)',
+                          borderColor: 'var(--ld-accent-bright)',
+                        }}
+                      >
+                        <div
+                          className="truncate text-lg font-extrabold sm:text-xl"
+                          style={{ color: 'var(--ld-accent-bright)' }}
+                        >
+                          {winner.name}
+                        </div>
+                        <div
+                          className="truncate text-xs font-medium"
+                          style={{ color: 'var(--ld-text-muted)' }}
+                        >
+                          {winner.info || 'Peserta Turnamen'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* Spinning while drawing: show live locked list beside wheel; Settled: dominant Winner Reveal! */}
-              {isDrawing && wheelLockedWinners.length > 0 && (
-                <div className="flex w-full max-w-sm flex-col gap-2.5">
-                  <div
-                    className="flex items-center gap-2 text-xs font-extrabold tracking-widest uppercase"
-                    style={{ color: 'var(--ld-accent-bright)' }}
-                  >
-                    <Sparkles className="h-4 w-4" style={{ color: 'var(--ld-accent)' }} />
-                    <span>Mengunci Pemenang...</span>
-                  </div>
-                  {wheelLockedWinners.map((winner, idx) => (
-                    <div
-                      key={`${winner.id}-${idx}`}
-                      className="animate-winner-pop rounded-2xl border-2 p-3.5 backdrop-blur-md glow-gold"
-                      style={{
-                        background:
-                          'linear-gradient(135deg, var(--ld-card-bg-elevated) 0%, var(--ld-card-bg) 100%)',
-                        borderColor: 'var(--ld-accent-bright)',
-                      }}
-                    >
-                      <div
-                        className="truncate text-lg font-extrabold sm:text-xl"
-                        style={{ color: 'var(--ld-accent-bright)' }}
-                      >
-                        {winner.name}
-                      </div>
-                      <div
-                        className="truncate text-xs font-medium"
-                        style={{ color: 'var(--ld-text-muted)' }}
-                      >
-                        {winner.info || 'Peserta Turnamen'}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
+              {/* Full-area centered Winner Reveal once wheel settles */}
               {wheelSettledWithWinners && (
-                <div className="flex flex-1 min-w-0 flex-col justify-center gap-3 w-full">
+                <div className="flex w-full flex-col justify-center gap-3 min-h-0 animate-winner-pop">
                   {!isViewerMode && (
                     <div className="flex items-center justify-between gap-2 px-1">
                       <span
@@ -919,11 +966,11 @@ export function StageDisplay({
                         style={{ color: 'var(--ld-text-muted)' }}
                       >
                         {stageWinnerDisplayMode === 'all'
-                          ? `Semua Pemenang (${stageWinnerCards.length} Sah)`
+                          ? `Semua Pemenang Aktif (${stageWinnerCards.length} Sah)`
                           : `Hasil Undian (${stageWinnerCards.length})`}
                       </span>
                       <div
-                        className="inline-flex items-center gap-1 rounded-xl border bg-black/35 px-2 py-0.5 text-xs"
+                        className="inline-flex items-center gap-1 rounded-xl border bg-black/35 px-2 py-1 text-xs backdrop-blur-md"
                         style={{ borderColor: 'var(--ld-card-border)' }}
                       >
                         <button
@@ -931,7 +978,7 @@ export function StageDisplay({
                           onClick={() =>
                             onChangeWinnerZoom(Math.max(0.6, +(winnerZoom - 0.1).toFixed(2)))
                           }
-                          className="rounded p-1 text-white/80 hover:bg-white/10 cursor-pointer"
+                          className="rounded-lg p-1 text-white/80 hover:bg-white/10 cursor-pointer"
                           title="Perkecil Ukuran Nama (-)"
                         >
                           <ZoomOut className="h-3.5 w-3.5" />
@@ -939,7 +986,7 @@ export function StageDisplay({
                         <button
                           type="button"
                           onClick={() => onChangeWinnerZoom(1)}
-                          className="px-1.5 font-mono text-[11px] font-bold hover:text-white cursor-pointer"
+                          className="rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold hover:bg-white/10 cursor-pointer"
                           style={{ color: 'var(--ld-accent-bright)' }}
                           title="Reset Ukuran ke 100%"
                         >
@@ -950,7 +997,7 @@ export function StageDisplay({
                           onClick={() =>
                             onChangeWinnerZoom(Math.min(1.8, +(winnerZoom + 0.1).toFixed(2)))
                           }
-                          className="rounded p-1 text-white/80 hover:bg-white/10 cursor-pointer"
+                          className="rounded-lg p-1 text-white/80 hover:bg-white/10 cursor-pointer"
                           title="Perbesar Ukuran Nama (+)"
                         >
                           <ZoomIn className="h-3.5 w-3.5" />
@@ -959,7 +1006,7 @@ export function StageDisplay({
                     </div>
                   )}
 
-                  {renderWinnerGrid(stageWinnerCards, true)}
+                  {renderWinnerGrid(stageWinnerCards, false)}
                 </div>
               )}
             </div>
