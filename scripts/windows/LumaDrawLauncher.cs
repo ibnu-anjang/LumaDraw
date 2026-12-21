@@ -325,6 +325,7 @@ namespace LumaDrawLauncher
 
             this.Shown += delegate(object s, EventArgs e)
             {
+                RebuildStaleLauncherInBackground();
                 string mode;
                 bool running = RefreshStatus(out mode);
                 // Only auto-start & open browser when currently MATI; if already AKTIF, stay on menu cleanly
@@ -333,6 +334,39 @@ namespace LumaDrawLauncher
                     RunCommandAsync("Auto-Start LumaDraw", "call scripts\\windows\\start.bat --no-open --bg", this.appUrl);
                 }
             };
+        }
+
+        private void RebuildStaleLauncherInBackground()
+        {
+            try
+            {
+                string exePath = Application.ExecutablePath;
+                string newExe = Path.Combine(this.repoDir, "LumaDrawLauncher.new.exe");
+                string csPath = Path.Combine(this.repoDir, "scripts", "windows", "LumaDrawLauncher.cs");
+                string icoPath = Path.Combine(this.repoDir, "public", "lumadrawlogo.ico");
+                if (!File.Exists(csPath) || File.Exists(newExe)) return;
+
+                DateTime exeTime = File.GetLastWriteTimeUtc(exePath);
+                bool stale = File.GetLastWriteTimeUtc(csPath) > exeTime ||
+                             (File.Exists(icoPath) && File.GetLastWriteTimeUtc(icoPath) > exeTime);
+                if (!stale) return;
+
+                string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                string csc64 = Path.Combine(winDir, "Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe");
+                string csc32 = Path.Combine(winDir, "Microsoft.NET\\Framework\\v4.0.30319\\csc.exe");
+                string csc = File.Exists(csc64) ? csc64 : (File.Exists(csc32) ? csc32 : null);
+                if (string.IsNullOrEmpty(csc)) return;
+
+                string iconArg = File.Exists(icoPath) ? " /win32icon:\"" + icoPath + "\"" : "";
+                string args = "/nologo /target:winexe /optimize+" + iconArg +
+                              " /out:\"" + newExe + "\" /reference:System.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll \"" + csPath + "\"";
+                ProcessStartInfo psi = new ProcessStartInfo(csc, args);
+                psi.WorkingDirectory = this.repoDir;
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                Process.Start(psi);
+            }
+            catch { }
         }
 
         private static DarkButton CreateStyledButton(string text, Point loc, Size size, Color bg, Color fg, bool bold)

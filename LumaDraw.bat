@@ -8,7 +8,15 @@ if exist "%~dp0LumaDrawLauncher.new.exe" (
   move /y "%~dp0LumaDrawLauncher.new.exe" "%~dp0LumaDrawLauncher.exe" >nul 2>&1
 )
 
+set "NEED_BUILD=0"
 if not exist "%~dp0LumaDrawLauncher.exe" (
+  set "NEED_BUILD=1"
+) else (
+  powershell -NoProfile -Command "$exe = Get-Item -LiteralPath '%~dp0LumaDrawLauncher.exe'; $cs = '%~dp0scripts\windows\LumaDrawLauncher.cs'; $ico = '%~dp0public\lumadrawlogo.ico'; if (((Test-Path $cs) -and (Get-Item -LiteralPath $cs).LastWriteTimeUtc -gt $exe.LastWriteTimeUtc) -or ((Test-Path $ico) -and (Get-Item -LiteralPath $ico).LastWriteTimeUtc -gt $exe.LastWriteTimeUtc)) { exit 0 } else { exit 1 }" >nul 2>&1
+  if not errorlevel 1 set "NEED_BUILD=1"
+)
+
+if "%NEED_BUILD%"=="1" (
   if exist "%~dp0scripts\windows\install-desktop.bat" call "%~dp0scripts\windows\install-desktop.bat" --silent >nul 2>&1
 )
 
