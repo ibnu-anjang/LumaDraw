@@ -4,7 +4,7 @@ Add-Type -AssemblyName WindowsBase
 
 $ErrorActionPreference = 'Stop'
 
-$repoDir = Split-Path -Parent $PSScriptRoot
+$repoDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location $repoDir
 
 # Read PORT from .env if present
@@ -288,7 +288,7 @@ $btnOpenOperator.Add_Click({
   if ($st.Running) {
     Start-Process $appUrl
   } else {
-    Start-BgCommand 'Nyalakan Server' 'call start.bat --no-open --bg' $appUrl
+    Start-BgCommand 'Nyalakan Server' 'call scripts\windows\start.bat --no-open --bg' $appUrl
   }
 })
 
@@ -297,7 +297,7 @@ $btnOpenViewer.Add_Click({
   if ($st.Running) {
     Start-Process $viewerUrl
   } else {
-    Start-BgCommand 'Nyalakan Server' 'call start.bat --no-open --bg' $viewerUrl
+    Start-BgCommand 'Nyalakan Server' 'call scripts\windows\start.bat --no-open --bg' $viewerUrl
   }
 })
 
@@ -307,7 +307,7 @@ $btnStart.Add_Click({
     Refresh-StatusUi | Out-Null
     $logBox.Text = "Server sudah AKTIF ($($st.Mode)) di $appUrl - tidak membuka tab browser baru."
   } else {
-    Start-BgCommand 'Nyalakan Server' 'call start.bat --no-open --bg' $appUrl
+    Start-BgCommand 'Nyalakan Server' 'call scripts\windows\start.bat --no-open --bg' $appUrl
   }
 })
 
@@ -317,12 +317,12 @@ $btnStop.Add_Click({
     Refresh-StatusUi | Out-Null
     $logBox.Text = 'Server sudah dalam keadaan MATI.'
   } else {
-    Start-BgCommand 'Matikan Server' 'call stop.bat --no-pause'
+    Start-BgCommand 'Matikan Server' 'call scripts\windows\stop.bat --no-pause'
   }
 })
 
 $btnUpdate.Add_Click({
-  Start-BgCommand 'Update & Rebuild' 'call scripts\update.bat --no-pause'
+  Start-BgCommand 'Update & Rebuild' 'call scripts\windows\update.bat --no-pause'
 })
 
 $btnClose.Add_Click({
@@ -333,7 +333,7 @@ $window.Add_ContentRendered({
   $st = Refresh-StatusUi
   # Only auto-start & open browser when currently MATI; if already AKTIF, stay on menu without opening browser
   if (-not $st.Running) {
-    Start-BgCommand 'Auto-Start LumaDraw' 'call start.bat --no-open --bg' $appUrl
+    Start-BgCommand 'Auto-Start LumaDraw' 'call scripts\windows\start.bat --no-open --bg' $appUrl
   }
 })
 

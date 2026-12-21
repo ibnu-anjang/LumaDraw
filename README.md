@@ -85,31 +85,32 @@ Aplikasi dikemas dengan multi-stage Docker (`node:22-alpine` → `nginx:1.27-alp
 **Linux / macOS:**
 
 ```bash
-./start.sh            # Nyalakan container, cek /healthz, dan langsung buka browser
-./start.sh --build    # Rebuild image sebelum menyalakan
-./stop.sh             # Hentikan container dengan aman
+./LumaDraw.sh                     # Launcher pintar (auto-start, status, menu Buka Browser/Stop/Update)
+./scripts/linux/start.sh          # Nyalakan container, cek /healthz, dan buka browser
+./scripts/linux/start.sh --build  # Rebuild image sebelum menyalakan
+./scripts/linux/stop.sh           # Hentikan container dengan aman
 ```
 
 Jika ingin ikon **klik ganda di Desktop Linux**:
 
 ```bash
-./scripts/install-desktop.sh
+./scripts/linux/install-desktop.sh
 ```
 
-Perintah di atas memasang **1 shortcut pintar `LumaDraw.desktop`** (otomatis menghapus shortcut ganda lama, langsung ditandai trusted via `gio`, serta menampilkan status `AKTIF` / `MATI`, notifikasi desktop, dan menu cepat Buka Browser / Stop / Update).
+Perintah di atas memasang **1 shortcut pintar `LumaDraw.desktop`** (otomatis membersihkan shortcut lama, langsung ditandai trusted via `gio`, serta menampilkan status `AKTIF` / `MATI`, notifikasi desktop, dan menu cepat Buka Browser / Stop / Update).
 
 **Windows (Klik Ganda — Sama Seperti Menu Pintar Linux):**
 
 - Klik ganda **`LumaDraw.bat`** untuk launcher tunggal pintar (saat mati otomatis start + buka browser lalu pilih `[M]` Menu atau `[Enter]` Tutup; saat aktif langsung tampilkan status & menu Buka Browser / Viewer / Stop / Update — otomatis memakai **Docker Desktop**, atau fallback ke **Node.js**).
-- Atau jalankan sekali **`scripts\install-desktop.bat`** untuk memasang shortcut **`LumaDraw.lnk`** berikon resmi di **Desktop & Start Menu Windows**.
-- Tersedia juga shortcut langsung: **`start.bat`**, **`stop.bat`**, dan **`scripts\update.bat`**.
+- Atau jalankan sekali **`scripts\windows\install-desktop.bat`** untuk memasang shortcut **`LumaDraw.lnk`** berikon resmi di **Desktop & Start Menu Windows**.
+- Script utilitas Windows tersedia rapi di **`scripts\windows\`** (`start.bat`, `stop.bat`, `update.bat`).
 
 Akses aplikasi di `http://localhost:8080` (dan `http://localhost:8080/?view=stage` untuk Layar Viewer).
 
 ### 2. Update Cepat & DevOps Commands (`Makefile`)
 
 ```bash
-./scripts/update.sh   # Pull Git + rebuild Docker + verifikasi /healthz + prune image lama (Linux/macOS)
+./scripts/linux/update.sh   # Pull Git + rebuild Docker + verifikasi /healthz + prune image lama (Linux/macOS)
 ```
 
 Atau gunakan `make`:
@@ -131,35 +132,36 @@ make stop             # Matikan container
 
 ```text
 LumaDraw/
-├── .github/workflows/ci.yml   # CI check (typecheck, vite build, docker build)
+├── .github/workflows/ci.yml        # CI check (typecheck, vite build, docker build)
 ├── public/
-│   ├── lumadrawlogo.ico       # Ikon shortcut Windows Desktop
-│   └── lumadrawlogo.png       # Logo default LumaDraw (transparan PNG)
+│   ├── lumadrawlogo.ico            # Ikon shortcut Windows Desktop
+│   └── lumadrawlogo.png            # Logo default LumaDraw (transparan PNG)
 ├── scripts/
-│   ├── LumaDrawLauncher.cs    # Source native WinForms GUI launcher (.exe berikon LumaDraw)
-│   ├── desktop-menu.sh        # Menu interaktif & cek status LumaDraw di Linux Desktop
-│   ├── install-desktop.bat    # Build LumaDrawLauncher.exe & pasang shortcut Desktop Windows
-│   ├── install-desktop.sh     # Pasang shortcut tunggal klik ganda di Desktop Linux
-│   ├── launch-desktop.sh      # Wrapper terminal auto-close untuk Linux Desktop
-│   ├── launch-ui.vbs          # Fallback launcher senyap Windows
-│   ├── lumadraw-ui.ps1        # Fallback GUI WPF untuk Windows
-│   ├── update.bat             # Script update 1-klik untuk Windows
-│   └── update.sh              # Script update 1-perintah untuk Linux/macOS/VPS
+│   ├── windows/
+│   │   ├── LumaDrawLauncher.cs     # Source native WinForms GUI launcher (.exe berikon LumaDraw)
+│   │   ├── install-desktop.bat     # Build LumaDrawLauncher.exe & pasang shortcut Desktop Windows
+│   │   ├── launch-ui.vbs           # Fallback launcher senyap Windows
+│   │   ├── lumadraw-ui.ps1         # Fallback GUI WPF untuk Windows
+│   │   ├── start.bat               # Launcher Windows (Docker / Node.js fallback)
+│   │   ├── stop.bat                # Shutdown server aman untuk Windows
+│   │   └── update.bat              # Script update 1-klik untuk Windows
+│   └── linux/
+│       ├── install-desktop.sh      # Pasang shortcut tunggal klik ganda di Desktop Linux
+│       ├── launch-desktop.sh       # Wrapper terminal untuk Linux Desktop
+│       ├── menu.sh                 # Menu interaktif & cek status LumaDraw
+│       ├── start.sh                # Launcher 1-perintah Linux/macOS + buka browser
+│       ├── stop.sh                 # Shutdown container aman untuk Linux/macOS
+│       └── update.sh               # Script update 1-perintah untuk Linux/macOS/VPS
 ├── src/
-│   ├── components/            # OperatorConsole, StageDisplay, SpinWheel, SlotDrum, PrizeShowcaseCard,
-│   │                          # SettingsDrawer, ParticipantModal, PrizeFormModal, HistoryPanel,
-│   │                          # ImageCropModal, WinnerRecapModal, ConfirmModal
-│   ├── data/sampleData.ts     # Data contoh awal (20 peserta & 4 hadiah)
-│   ├── types/index.ts         # Tipe TypeScript terpusat
-│   └── utils/                 # audio.ts, export.ts, image.ts, storage.ts, sync.ts, themes.ts
+│   ├── components/                 # OperatorConsole, StageDisplay, SpinWheel, SlotDrum, dll.
+│   ├── data/sampleData.ts          # Data contoh awal (20 peserta & 4 hadiah)
+│   ├── types/index.ts              # Tipe TypeScript terpusat
+│   └── utils/                      # audio.ts, export.ts, image.ts, storage.ts, sync.ts, themes.ts
 ├── Dockerfile
-├── LumaDraw.bat               # Launcher pintar klik ganda untuk Windows (Status/Start/Menu/Stop)
-├── Makefile                   # Shortcut perintah maintenance DevOps
+├── LumaDraw.bat                    # Entrypoint utama Windows (GUI/CLI launcher pintar)
+├── LumaDraw.sh                     # Entrypoint utama Linux (launcher menu pintar)
+├── Makefile                        # Shortcut perintah maintenance DevOps
 ├── docker-compose.yml
-├── start.bat                  # Launcher klik ganda untuk Windows (Docker / Node.js fallback)
-├── start.sh                   # Launcher 1-perintah Linux/macOS + buka browser
-├── stop.bat                   # Shutdown container aman untuk Windows
-├── stop.sh                    # Shutdown container aman untuk Linux/macOS
 ├── LICENSE
 └── nginx.conf
 ```

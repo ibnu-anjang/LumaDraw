@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-MENU_SCRIPT="${REPO_DIR}/scripts/desktop-menu.sh"
+REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+MENU_SCRIPT="${REPO_DIR}/scripts/linux/menu.sh"
 
 # Gunakan --class lumadraw agar GNOME menampilkan ikon LumaDraw (bukan ikon Kitty) + warna tema Emerald Gold
 if command -v kitty >/dev/null 2>&1; then

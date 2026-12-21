@@ -9,7 +9,7 @@ if exist "%~dp0LumaDrawLauncher.new.exe" (
 )
 
 if not exist "%~dp0LumaDrawLauncher.exe" (
-  if exist "%~dp0scripts\install-desktop.bat" call "%~dp0scripts\install-desktop.bat" --silent >nul 2>&1
+  if exist "%~dp0scripts\windows\install-desktop.bat" call "%~dp0scripts\windows\install-desktop.bat" --silent >nul 2>&1
 )
 
 if exist "%~dp0LumaDrawLauncher.exe" (
@@ -19,15 +19,15 @@ if exist "%~dp0LumaDrawLauncher.exe" (
 
 where wscript >nul 2>&1
 if not errorlevel 1 (
-  if exist "%~dp0scripts\launch-ui.vbs" (
-    wscript.exe "%~dp0scripts\launch-ui.vbs"
+  if exist "%~dp0scripts\windows\launch-ui.vbs" (
+    wscript.exe "%~dp0scripts\windows\launch-ui.vbs"
     exit /b 0
   )
 )
 
 where powershell >nul 2>&1
 if not errorlevel 1 (
-  start "" powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "%~dp0scripts\lumadraw-ui.ps1"
+  start "" powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "%~dp0scripts\windows\lumadraw-ui.ps1"
   exit /b 0
 )
 
@@ -154,7 +154,7 @@ pause
 goto :menu_loop
 
 :opt_update
-call "%~dp0scripts\update.bat" --no-pause
+call "%~dp0scripts\windows\update.bat" --no-pause
 echo.
 echo   Tekan tombol apa saja untuk memuat ulang menu versi terbaru...
 pause >nul
@@ -187,11 +187,11 @@ goto :eof
 
 :do_start
 set "OPEN_AFTER=%~1"
-call start.bat --no-open --bg
+call "%~dp0scripts\windows\start.bat" --no-open --bg
 if errorlevel 1 exit /b 1
 if "%OPEN_AFTER%"=="1" start "" "%APP_URL%"
 exit /b 0
 
 :do_stop
-call stop.bat --no-pause
+call "%~dp0scripts\windows\stop.bat" --no-pause
 goto :eof

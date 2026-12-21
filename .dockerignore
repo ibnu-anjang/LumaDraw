@@ -4,3 +4,9 @@ dist
 .gitignore
 *.log
 .DS_Store
+scripts
+*.bat
+LumaDraw.sh
+LumaDrawLauncher*.exe
+README.md
+Makefile

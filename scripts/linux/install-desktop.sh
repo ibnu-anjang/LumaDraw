@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 APP_DIR="${HOME}/.local/share/applications"
 ICON_DIR="${HOME}/.local/share/icons/hicolor/256x256/apps"
 DESKTOP_DIR="${HOME}/Desktop"
 ICON_PATH="${REPO_DIR}/public/lumadrawlogo.png"
-MENU_SCRIPT="${REPO_DIR}/scripts/desktop-menu.sh"
-LAUNCH_SCRIPT="${REPO_DIR}/scripts/launch-desktop.sh"
+MENU_SCRIPT="${REPO_DIR}/scripts/linux/menu.sh"
+LAUNCH_SCRIPT="${REPO_DIR}/scripts/linux/launch-desktop.sh"
 
-chmod +x "${REPO_DIR}/start.sh" "${REPO_DIR}/stop.sh" "${REPO_DIR}/scripts/update.sh" "$MENU_SCRIPT" "$LAUNCH_SCRIPT"
+chmod +x "${REPO_DIR}/LumaDraw.sh" "${REPO_DIR}/scripts/linux/"*.sh
 
 mkdir -p "$APP_DIR" "$ICON_DIR"
 cp "$ICON_PATH" "${ICON_DIR}/lumadraw.png"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
 
 PORT="8080"
 if [[ -f ".env" ]]; then
@@ -24,7 +24,7 @@ for arg in "$@"; do
       ;;
     *)
       echo "Opsi tidak dikenal: $arg"
-      echo "Penggunaan: ./start.sh [--build] [--no-open]"
+      echo "Penggunaan: ./scripts/linux/start.sh [--build] [--no-open]"
       exit 1
       ;;
   esac
@@ -79,7 +79,8 @@ echo ""
 echo "LumaDraw aktif dan sehat!"
 echo "  Console Operator : ${APP_URL}"
 echo "  Layar Viewer 2   : ${VIEWER_URL}"
-echo "  Matikan App      : ./stop.sh"
+echo "  Matikan App      : ./scripts/linux/stop.sh"
+echo "  Menu Kontrol     : ./LumaDraw.sh"
 echo ""
 
 if command -v notify-send >/dev/null 2>&1; then

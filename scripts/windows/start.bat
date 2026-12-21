@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 
-cd /d "%~dp0"
+cd /d "%~dp0\..\.."
 title LumaDraw - Launcher
 
 set "PORT=8080"
@@ -78,7 +78,7 @@ echo ===================================================
 echo   LumaDraw aktif dan sehat!
 echo   Console Operator : %APP_URL%
 echo   Layar Viewer 2   : %VIEWER_URL%
-echo   Matikan App      : klik ganda stop.bat
+echo   Matikan App      : klik ganda scripts\windows\stop.bat
 echo ===================================================
 echo.
 

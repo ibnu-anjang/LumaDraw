@@ -1,12 +1,12 @@
 @echo off
 setlocal EnableExtensions
 
-cd /d "%~dp0\.."
+cd /d "%~dp0\..\.."
 set "REPO_DIR=%CD%"
-set "CS_PATH=%REPO_DIR%\scripts\LumaDrawLauncher.cs"
+set "CS_PATH=%REPO_DIR%\scripts\windows\LumaDrawLauncher.cs"
 set "EXE_PATH=%REPO_DIR%\LumaDrawLauncher.exe"
 set "EXE_NEW=%REPO_DIR%\LumaDrawLauncher.new.exe"
-set "VBS_SCRIPT=%REPO_DIR%\scripts\launch-ui.vbs"
+set "VBS_SCRIPT=%REPO_DIR%\scripts\windows\launch-ui.vbs"
 set "ICON_PATH=%REPO_DIR%\public\lumadrawlogo.ico"
 
 set "SILENT=0"

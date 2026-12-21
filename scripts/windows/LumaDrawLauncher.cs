@@ -275,14 +275,14 @@ namespace LumaDrawLauncher
             {
                 string mode;
                 if (IsServerRunning(out mode)) OpenBrowser(this.appUrl);
-                else RunCommandAsync("Nyalakan Server", "call start.bat --no-open --bg", this.appUrl);
+                else RunCommandAsync("Nyalakan Server", "call scripts\\windows\\start.bat --no-open --bg", this.appUrl);
             };
 
             btnViewer.Click += delegate(object s, EventArgs e)
             {
                 string mode;
                 if (IsServerRunning(out mode)) OpenBrowser(this.viewerUrl);
-                else RunCommandAsync("Nyalakan Server", "call start.bat --no-open --bg", this.viewerUrl);
+                else RunCommandAsync("Nyalakan Server", "call scripts\\windows\\start.bat --no-open --bg", this.viewerUrl);
             };
 
             btnStart.Click += delegate(object s, EventArgs e)
@@ -295,7 +295,7 @@ namespace LumaDrawLauncher
                 }
                 else
                 {
-                    RunCommandAsync("Nyalakan Server", "call start.bat --no-open --bg", this.appUrl);
+                    RunCommandAsync("Nyalakan Server", "call scripts\\windows\\start.bat --no-open --bg", this.appUrl);
                 }
             };
 
@@ -309,13 +309,13 @@ namespace LumaDrawLauncher
                 }
                 else
                 {
-                    RunCommandAsync("Matikan Server", "call stop.bat --no-pause", null);
+                    RunCommandAsync("Matikan Server", "call scripts\\windows\\stop.bat --no-pause", null);
                 }
             };
 
             btnUpdate.Click += delegate(object s, EventArgs e)
             {
-                RunCommandAsync("Update & Rebuild", "call scripts\\update.bat --no-pause", null);
+                RunCommandAsync("Update & Rebuild", "call scripts\\windows\\update.bat --no-pause", null);
             };
 
             btnClose.Click += delegate(object s, EventArgs e)
@@ -330,7 +330,7 @@ namespace LumaDrawLauncher
                 // Only auto-start & open browser when currently MATI; if already AKTIF, stay on menu cleanly
                 if (!running)
                 {
-                    RunCommandAsync("Auto-Start LumaDraw", "call start.bat --no-open --bg", this.appUrl);
+                    RunCommandAsync("Auto-Start LumaDraw", "call scripts\\windows\\start.bat --no-open --bg", this.appUrl);
                 }
             };
         }

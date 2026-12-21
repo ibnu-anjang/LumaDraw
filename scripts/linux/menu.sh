@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO_DIR"
 
 PORT="8080"
@@ -43,14 +43,14 @@ open_url() {
 case "${1:-}" in
   --open-viewer)
     if ! is_running; then
-      ./start.sh --no-open
+      ./scripts/linux/start.sh --no-open
     fi
     open_url "$VIEWER_URL"
     exit 0
     ;;
   --stop)
     if is_running; then
-      ./stop.sh
+      ./scripts/linux/stop.sh
       notify_user "LumaDraw Dimatikan" "Container Docker sudah berhenti."
     else
       notify_user "LumaDraw Sudah Mati" "Tidak ada container yang berjalan."
@@ -78,7 +78,7 @@ if ! is_running; then
   echo "Status saat ini : MATI (Belum berjalan)"
   echo "Otomatis menyalakan LumaDraw sekarang..."
   echo ""
-  ./start.sh
+  ./scripts/linux/start.sh
   echo ""
   echo "Pilih langkah selanjutnya:"
   echo "  [M] Masuk ke Menu Kontrol (Buka Viewer / Stop / Update)"
@@ -120,19 +120,19 @@ while true; do
   case "$ans" in
     1)
       if ! is_running; then
-        ./start.sh
+        ./scripts/linux/start.sh
       else
         open_url "$APP_URL"
       fi
       ;;
     2)
       if ! is_running; then
-        ./start.sh --no-open
+        ./scripts/linux/start.sh --no-open
       fi
       open_url "$VIEWER_URL"
       ;;
     3)
-      ./stop.sh
+      ./scripts/linux/stop.sh
       echo ""
       read -r -p "  Tekan Enter untuk kembali ke menu..."
       ;;
@@ -140,13 +140,13 @@ while true; do
       if is_running; then
         echo "  Server sudah AKTIF di ${APP_URL} (tidak membuka browser baru)."
       else
-        ./start.sh
+        ./scripts/linux/start.sh
       fi
       echo ""
       read -r -p "  Tekan Enter untuk kembali ke menu..."
       ;;
     5)
-      ./scripts/update.sh
+      ./scripts/linux/update.sh
       echo ""
       read -r -p "  Tekan Enter untuk kembali ke menu..."
       ;;
