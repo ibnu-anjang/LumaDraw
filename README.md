@@ -118,6 +118,8 @@ Atau gunakan `make`:
 make start            # Jalankan & buka browser
 make build-start      # Build ulang & jalankan
 make update           # Pull & redeploy server
+make desktop          # Pasang shortcut Desktop Linux (.desktop)
+make menu             # Buka menu status & kontrol di terminal
 make logs             # Pantau log Nginx container
 make status           # Cek status & healthcheck
 make stop             # Matikan container

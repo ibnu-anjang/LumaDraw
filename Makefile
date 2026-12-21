@@ -1,4 +1,4 @@
-.PHONY: start build-start stop update logs status health verify
+.PHONY: start build-start stop update desktop menu logs status health verify
 
 start:
 	./start.sh
@@ -11,6 +11,12 @@ stop:
 
 update:
 	./scripts/update.sh
+
+desktop:
+	./scripts/install-desktop.sh
+
+menu:
+	./scripts/desktop-menu.sh
 
 logs:
 	docker compose logs -f --tail=100

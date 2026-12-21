@@ -65,8 +65,8 @@ echo "  LumaDraw — Status & Kontrol Cepat"
 echo "===================================================="
 echo ""
 
-if ! docker info >/dev/null 2>&1; then
-  echo "[Error] Docker daemon belum aktif."
+if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+  echo "[Error] Docker daemon belum aktif atau Docker belum terpasang."
   echo "Jalankan: sudo systemctl start docker"
   notify_user "LumaDraw Gagal Start" "Docker daemon belum aktif."
   echo ""

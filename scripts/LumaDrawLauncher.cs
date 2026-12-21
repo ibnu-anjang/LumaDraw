@@ -9,6 +9,57 @@ using System.Windows.Forms;
 
 namespace LumaDrawLauncher
 {
+    public class DarkButton : Button
+    {
+        public Color ActiveBackColor { get; set; }
+        public Color ActiveForeColor { get; set; }
+
+        public DarkButton()
+        {
+            this.SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+        }
+
+        protected override void OnPaint(PaintEventArgs pevent)
+        {
+            Graphics g = pevent.Graphics;
+            Rectangle rect = new Rectangle(0, 0, this.Width, this.Height);
+
+            Color bg = this.ActiveBackColor.IsEmpty ? this.BackColor : this.ActiveBackColor;
+            Color fg = this.ActiveForeColor.IsEmpty ? this.ForeColor : this.ActiveForeColor;
+
+            if (!this.Enabled)
+            {
+                bg = Color.FromArgb(
+                    Math.Max(10, bg.R / 2),
+                    Math.Max(20, bg.G / 2),
+                    Math.Max(15, bg.B / 2));
+                fg = Color.FromArgb(148, 163, 184);
+            }
+            else if (this.ClientRectangle.Contains(this.PointToClient(Cursor.Position)))
+            {
+                bg = ControlPaint.Light(bg, 0.14f);
+            }
+
+            using (SolidBrush bgBrush = new SolidBrush(bg))
+            {
+                g.FillRectangle(bgBrush, rect);
+            }
+
+            using (Pen borderPen = new Pen(Color.FromArgb(55, 212, 175, 55), 1))
+            {
+                g.DrawRectangle(borderPen, 0, 0, this.Width - 1, this.Height - 1);
+            }
+
+            TextRenderer.DrawText(
+                g,
+                this.Text,
+                this.Font,
+                rect,
+                fg,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        }
+    }
+
     public class MainForm : Form
     {
         [DllImport("user32.dll")]
@@ -22,12 +73,12 @@ namespace LumaDrawLauncher
 
         private Label statusBadge;
         private Label statusDetail;
-        private Button btnOperator;
-        private Button btnViewer;
-        private Button btnStart;
-        private Button btnStop;
-        private Button btnUpdate;
-        private Button btnClose;
+        private DarkButton btnOperator;
+        private DarkButton btnViewer;
+        private DarkButton btnStart;
+        private DarkButton btnStop;
+        private DarkButton btnUpdate;
+        private DarkButton btnClose;
         private TextBox logBox;
         private Label hintLabel;
 
@@ -284,14 +335,16 @@ namespace LumaDrawLauncher
             };
         }
 
-        private static Button CreateStyledButton(string text, Point loc, Size size, Color bg, Color fg, bool bold)
+        private static DarkButton CreateStyledButton(string text, Point loc, Size size, Color bg, Color fg, bool bold)
         {
-            Button btn = new Button();
+            DarkButton btn = new DarkButton();
             btn.Text = text;
             btn.Location = loc;
             btn.Size = size;
             btn.BackColor = bg;
             btn.ForeColor = fg;
+            btn.ActiveBackColor = bg;
+            btn.ActiveForeColor = fg;
             btn.FlatStyle = FlatStyle.Flat;
             btn.FlatAppearance.BorderSize = 0;
             btn.Cursor = Cursors.Hand;
