@@ -83,11 +83,13 @@ namespace LumaDrawLauncher
             Color textLight = Color.FromArgb(248, 245, 238);
             Color textMuted = Color.FromArgb(169, 199, 183);
 
+            this.SuspendLayout();
             this.Text = "LumaDraw - Kontrol & Status Server";
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
-            this.AutoScaleMode = AutoScaleMode.Font;
+            this.AutoScaleDimensions = new SizeF(96F, 96F);
+            this.AutoScaleMode = AutoScaleMode.Dpi;
             this.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
             this.ClientSize = new Size(620, 520);
             this.BackColor = bgDark;
@@ -211,6 +213,8 @@ namespace LumaDrawLauncher
             this.Controls.Add(logBox);
             this.Controls.Add(hintLabel);
             this.Controls.Add(btnClose);
+            this.ResumeLayout(false);
+            this.PerformLayout();
 
             pollTimer = new Timer();
             pollTimer.Interval = 350;
