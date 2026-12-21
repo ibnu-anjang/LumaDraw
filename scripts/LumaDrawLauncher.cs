@@ -471,6 +471,21 @@ namespace LumaDrawLauncher
             Application.SetCompatibleTextRenderingDefault(false);
             string baseDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             Application.Run(new MainForm(baseDir));
+
+            try
+            {
+                string newExe = Path.Combine(baseDir, "LumaDrawLauncher.new.exe");
+                string curExe = Path.Combine(baseDir, "LumaDrawLauncher.exe");
+                if (File.Exists(newExe))
+                {
+                    ProcessStartInfo swapPsi = new ProcessStartInfo("cmd.exe",
+                        "/c ping -n 2 127.0.0.1 >nul & move /y \"" + newExe + "\" \"" + curExe + "\" >nul 2>&1 & ie4uinit.exe -show >nul 2>&1");
+                    swapPsi.CreateNoWindow = true;
+                    swapPsi.UseShellExecute = false;
+                    Process.Start(swapPsi);
+                }
+            }
+            catch { }
         }
     }
 }

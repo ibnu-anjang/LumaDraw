@@ -39,9 +39,9 @@ if /i not "%BEFORE_REV%"=="%AFTER_REV%" (
   echo.
 )
 
-powershell -NoProfile -Command "$d = [Environment]::GetFolderPath('Desktop'); if (Test-Path (Join-Path $d 'LumaDraw.lnk')) { exit 0 } else { exit 1 }" >nul 2>&1
+powershell -NoProfile -Command "$d = [Environment]::GetFolderPath('Desktop'); $s = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'; if ((Test-Path (Join-Path $d 'LumaDraw.lnk')) -or (Test-Path (Join-Path $s 'LumaDraw.lnk')) -or (Test-Path '%REPO_DIR%\LumaDrawLauncher.exe')) { exit 0 } else { exit 1 }" >nul 2>&1
 if not errorlevel 1 (
-  echo ^>^> Menyinkronkan ulang shortcut Desktop Windows...
+  echo ^>^> Menyinkronkan ulang launcher ^& shortcut Windows...
   call "%~dp0install-desktop.bat" --silent >nul 2>&1
 )
 
