@@ -64,7 +64,7 @@ fi
 
 APP_URL="http://localhost:${PORT}"
 VIEWER_URL="http://localhost:${PORT}/?view=stage"
-ICON_PATH="$(pwd)/public/lumadrawlogo.jpeg"
+ICON_PATH="$(pwd)/public/lumadrawlogo.png"
 
 echo ""
 echo "LumaDraw aktif dan sehat!"

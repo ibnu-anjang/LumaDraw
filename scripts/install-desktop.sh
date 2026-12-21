@@ -4,7 +4,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_DIR="${HOME}/.local/share/applications"
 DESKTOP_DIR="${HOME}/Desktop"
-ICON_PATH="${REPO_DIR}/public/lumadrawlogo.jpeg"
+ICON_PATH="${REPO_DIR}/public/lumadrawlogo.png"
 MENU_SCRIPT="${REPO_DIR}/scripts/desktop-menu.sh"
 LAUNCH_SCRIPT="${REPO_DIR}/scripts/launch-desktop.sh"
 

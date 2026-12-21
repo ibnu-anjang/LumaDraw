@@ -223,11 +223,11 @@ export function OperatorConsole({
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border bg-black/30"
+            className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border bg-black/30 p-0.5"
             style={{ borderColor: 'var(--ld-card-border)' }}
           >
             <img
-              src={settings.eventLogoUrl || '/lumadrawlogo.jpeg'}
+              src={settings.eventLogoUrl || '/lumadrawlogo.png'}
               alt="Logo"
               className="h-full w-full object-contain"
             />

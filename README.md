@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./public/lumadrawlogo.jpeg" alt="LumaDraw Logo" width="140" />
+  <img src="./public/lumadrawlogo.png" alt="LumaDraw Logo" width="140" />
 </p>
 
 <h1 align="center">LumaDraw — Golf &amp; Ballroom Lucky Draw</h1>
@@ -132,7 +132,7 @@ LumaDraw/
 ├── .github/workflows/ci.yml   # CI check (typecheck, vite build, docker build)
 ├── public/
 │   ├── lumadrawlogo.ico       # Ikon shortcut Windows Desktop
-│   └── lumadrawlogo.jpeg      # Logo default LumaDraw
+│   └── lumadrawlogo.png       # Logo default LumaDraw (transparan PNG)
 ├── scripts/
 │   ├── desktop-menu.sh        # Menu interaktif & cek status LumaDraw di Linux Desktop
 │   ├── install-desktop.bat    # Pasang shortcut tunggal berikon LumaDraw di Desktop Windows

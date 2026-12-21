@@ -14,7 +14,7 @@ fi
 
 APP_URL="http://localhost:${PORT}"
 VIEWER_URL="http://localhost:${PORT}/?view=stage"
-ICON_PATH="${REPO_DIR}/public/lumadrawlogo.jpeg"
+ICON_PATH="${REPO_DIR}/public/lumadrawlogo.png"
 
 notify_user() {
   local title="$1"

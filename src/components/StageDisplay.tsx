@@ -223,9 +223,9 @@ function LumaWatermarkBadge({ size }: { size: WatermarkSize }) {
       }}
     >
       <img
-        src="/lumadrawlogo.jpeg"
+        src="/lumadrawlogo.png"
         alt="LumaDraw"
-        className={`rounded-full object-cover ${isMd ? 'h-5 w-5' : 'h-4 w-4'}`}
+        className={`object-contain ${isMd ? 'h-5 w-5' : 'h-4 w-4'}`}
       />
       <span className="font-medium tracking-wide">
         Powered by <strong style={{ color: 'var(--ld-accent-bright)' }}>LumaDraw</strong>
@@ -601,13 +601,13 @@ export function StageDisplay({
             </div>
           ) : (
             <div
-              className="relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-2xl border-2 bg-black/30 shadow-lg glow-gold"
+              className="relative h-12 w-12 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-2xl border-2 bg-black/30 p-1 shadow-lg glow-gold"
               style={{ borderColor: 'var(--ld-card-border)' }}
             >
               <img
-                src="/lumadrawlogo.jpeg"
+                src="/lumadrawlogo.png"
                 alt="LumaDraw Logo"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             </div>
           )}
