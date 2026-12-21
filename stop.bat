@@ -4,6 +4,9 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 title LumaDraw - Stop Server
 
+set "NO_PAUSE=0"
+if /i "%~1"=="--no-pause" set "NO_PAUSE=1"
+
 set "PORT=8080"
 if exist ".env" (
   for /f "usebackq tokens=1,* delims==" %%A in (".env") do (
@@ -29,5 +32,5 @@ powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %PORT% -State Li
 echo.
 echo ^>^> Server LumaDraw pada port %PORT% sudah dihentikan.
 echo.
-pause
+if "%NO_PAUSE%"=="0" pause
 exit /b 0

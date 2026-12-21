@@ -14,12 +14,14 @@ set "PORT=%PORT: =%"
 
 set "BUILD_FLAG="
 set "OPEN_BROWSER=1"
+set "BG_MODE=0"
 
 :parse_args
 if "%~1"=="" goto :args_done
 if /i "%~1"=="--build" set "BUILD_FLAG=--build"
 if /i "%~1"=="-b" set "BUILD_FLAG=--build"
 if /i "%~1"=="--no-open" set "OPEN_BROWSER=0"
+if /i "%~1"=="--bg" set "BG_MODE=1"
 shift
 goto :parse_args
 
@@ -49,7 +51,7 @@ if defined BUILD_FLAG (
 )
 if errorlevel 1 (
   echo [Error] Gagal menjalankan container Docker.
-  pause
+  if "%BG_MODE%"=="0" pause
   exit /b 1
 )
 
@@ -67,7 +69,7 @@ for /L %%I in (1,1,30) do (
 :docker_ready
 if "%READY%"=="0" (
   echo [Peringatan] Healthcheck belum merespons dalam 30 detik. Cek log: docker compose logs -f
-  pause
+  if "%BG_MODE%"=="0" pause
   exit /b 1
 )
 
@@ -81,7 +83,7 @@ echo ===================================================
 echo.
 
 if "%OPEN_BROWSER%"=="1" start "" "%APP_URL%"
-pause
+if "%BG_MODE%"=="0" pause
 exit /b 0
 
 :docker_not_running
@@ -89,7 +91,7 @@ echo [Info] Docker terpasang, tetapi Docker Desktop belum berjalan.
 where npm >nul 2>&1
 if not errorlevel 1 goto :node_mode
 echo Silakan buka Docker Desktop terlebih dahulu lalu jalankan ulang start.bat.
-pause
+if "%BG_MODE%"=="0" pause
 exit /b 1
 
 :check_node
@@ -103,7 +105,7 @@ if not exist "node_modules" (
   call npm install
   if errorlevel 1 (
     echo [Error] npm install gagal.
-    pause
+    if "%BG_MODE%"=="0" pause
     exit /b 1
   )
 )
@@ -112,7 +114,7 @@ if defined BUILD_FLAG (
   call npm run build
   if errorlevel 1 (
     echo [Error] npm run build gagal.
-    pause
+    if "%BG_MODE%"=="0" pause
     exit /b 1
   )
 ) else if not exist "dist" (
@@ -120,7 +122,7 @@ if defined BUILD_FLAG (
   call npm run build
   if errorlevel 1 (
     echo [Error] npm run build gagal.
-    pause
+    if "%BG_MODE%"=="0" pause
     exit /b 1
   )
 )
@@ -134,9 +136,23 @@ echo   Catatan          : Biarkan jendela ini tetap terbuka selama acara!
 echo ===================================================
 echo.
 
+if "%BG_MODE%"=="1" goto :node_bg
 if "%OPEN_BROWSER%"=="1" start "" "%APP_URL%"
 call npx vite preview --port %PORT% --host
 exit /b 0
+
+:node_bg
+start "LumaDraw Server" /min cmd /c "npx vite preview --port %PORT% --host"
+for /L %%I in (1,1,20) do (
+  powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 'http://127.0.0.1:%PORT%/'; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
+  if not errorlevel 1 (
+    if "%OPEN_BROWSER%"=="1" start "" "%APP_URL%"
+    exit /b 0
+  )
+  timeout /t 1 /nobreak >nul
+)
+echo [Error] Server Node.js tidak merespons di port %PORT%.
+exit /b 1
 
 :no_runtime
 echo.
@@ -146,5 +162,5 @@ echo   1. Docker Desktop : https://www.docker.com/products/docker-desktop/
 echo   2. Node.js LTS    : https://nodejs.org/
 echo Setelah terpasang, klik ganda start.bat lagi.
 echo.
-pause
+if "%BG_MODE%"=="0" pause
 exit /b 1

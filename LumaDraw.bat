@@ -2,6 +2,15 @@
 setlocal EnableExtensions
 
 cd /d "%~dp0"
+if /i "%~1"=="--cli" goto :cli_mode
+
+where powershell >nul 2>&1
+if not errorlevel 1 (
+  start "" /b powershell -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "%~dp0scripts\lumadraw-ui.ps1"
+  exit /b 0
+)
+
+:cli_mode
 title LumaDraw - Status ^& Kontrol Cepat
 
 set "PORT=8080"
@@ -128,7 +137,7 @@ call "%~dp0scripts\update.bat" --no-pause
 echo.
 echo   Tekan tombol apa saja untuk memuat ulang menu versi terbaru...
 pause >nul
-"%~f0"
+"%~f0" --cli
 exit /b 0
 
 :check_status
@@ -157,94 +166,11 @@ goto :eof
 
 :do_start
 set "OPEN_AFTER=%~1"
-where docker >nul 2>&1
-if errorlevel 1 goto :start_node
-
-docker info >nul 2>&1
-if errorlevel 1 goto :start_node
-
-echo ^>^> Menyalakan LumaDraw dengan Docker pada port %PORT%...
-docker compose up -d
-if errorlevel 1 (
-  echo [Error] Gagal menjalankan container Docker.
-  exit /b 1
-)
-
-echo ^>^> Menunggu layanan siap (/healthz)...
-set "READY=0"
-for /L %%I in (1,1,30) do (
-  powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 'http://127.0.0.1:%PORT%/healthz'; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
-  if not errorlevel 1 (
-    set "READY=1"
-    goto :docker_started_ok
-  )
-  timeout /t 1 /nobreak >nul
-)
-
-:docker_started_ok
-if "%READY%"=="0" (
-  echo [Peringatan] Healthcheck belum merespons dalam 30 detik.
-  exit /b 1
-)
-echo.
-echo LumaDraw aktif dan sehat! (Docker)
-echo   Console Operator : %APP_URL%
-echo   Layar Viewer 2   : %VIEWER_URL%
-if "%OPEN_AFTER%"=="1" start "" "%APP_URL%"
-exit /b 0
-
-:start_node
-where npm >nul 2>&1
-if errorlevel 1 (
-  echo [Error] Docker Desktop maupun Node.js tidak ditemukan.
-  echo Silakan install Docker Desktop atau Node.js LTS terlebih dahulu.
-  exit /b 1
-)
-
-echo ^>^> Menyalakan LumaDraw dengan Node.js ^(mode background^) pada port %PORT%...
-if not exist "node_modules" (
-  echo ^>^> Menginstall dependency pertama kali ^(npm install^)...
-  call npm install
-  if errorlevel 1 exit /b 1
-)
-if not exist "dist" (
-  echo ^>^> Membangun aplikasi pertama kali ^(npm run build^)...
-  call npm run build
-  if errorlevel 1 exit /b 1
-)
-
-start "LumaDraw Server" /min cmd /c "npx vite preview --port %PORT% --host"
-set "READY=0"
-for /L %%I in (1,1,20) do (
-  powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 'http://127.0.0.1:%PORT%/'; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
-  if not errorlevel 1 (
-    set "READY=1"
-    goto :node_started_ok
-  )
-  timeout /t 1 /nobreak >nul
-)
-
-:node_started_ok
-if "%READY%"=="0" (
-  echo [Peringatan] Server Node.js belum merespons di port %PORT%.
-  exit /b 1
-)
-echo.
-echo LumaDraw aktif dan sehat! (Node.js)
-echo   Console Operator : %APP_URL%
-echo   Layar Viewer 2   : %VIEWER_URL%
+call start.bat --no-open --bg
+if errorlevel 1 exit /b 1
 if "%OPEN_AFTER%"=="1" start "" "%APP_URL%"
 exit /b 0
 
 :do_stop
-echo ^>^> Menghentikan server LumaDraw...
-where docker >nul 2>&1
-if not errorlevel 1 (
-  docker info >nul 2>&1
-  if not errorlevel 1 (
-    docker compose down
-  )
-)
-powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %PORT% -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>&1
-echo ^>^> LumaDraw sudah dihentikan.
+call stop.bat --no-pause
 goto :eof
