@@ -64,6 +64,7 @@ fi
 
 APP_URL="http://localhost:${PORT}"
 VIEWER_URL="http://localhost:${PORT}/?view=stage"
+ICON_PATH="$(pwd)/public/lumadrawlogo.jpeg"
 
 echo ""
 echo "LumaDraw aktif dan sehat!"
@@ -71,6 +72,10 @@ echo "  Console Operator : ${APP_URL}"
 echo "  Layar Viewer 2   : ${VIEWER_URL}"
 echo "  Matikan App      : ./stop.sh"
 echo ""
+
+if command -v notify-send >/dev/null 2>&1; then
+  notify-send -a "LumaDraw" -i "$ICON_PATH" "LumaDraw Aktif" "Siap dipakai di ${APP_URL}" >/dev/null 2>&1 || true
+fi
 
 if [[ "$OPEN_BROWSER" == true ]]; then
   if command -v xdg-open >/dev/null 2>&1; then

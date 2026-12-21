@@ -96,7 +96,7 @@ Jika ingin ikon **klik ganda di Desktop Linux**:
 ./scripts/install-desktop.sh
 ```
 
-Perintah di atas memasang shortcut `LumaDraw-Start.desktop` dan `LumaDraw-Stop.desktop` sehingga cukup klik ganda untuk menjalankan atau mematikan aplikasi.
+Perintah di atas memasang **1 shortcut pintar `LumaDraw.desktop`** (otomatis menghapus shortcut ganda lama, langsung ditandai trusted via `gio`, serta menampilkan status `AKTIF` / `MATI`, notifikasi desktop, dan menu cepat Buka Browser / Stop / Update).
 
 **Windows (Klik Ganda):**
 
@@ -132,7 +132,8 @@ LumaDraw/
 ├── .github/workflows/ci.yml   # CI check (typecheck, vite build, docker build)
 ├── public/lumadrawlogo.jpeg   # Logo default LumaDraw
 ├── scripts/
-│   ├── install-desktop.sh     # Pasang shortcut klik ganda di Desktop Linux
+│   ├── desktop-menu.sh        # Menu interaktif & cek status LumaDraw di Linux Desktop
+│   ├── install-desktop.sh     # Pasang shortcut tunggal klik ganda di Desktop Linux
 │   ├── update.bat             # Script update 1-klik untuk Windows
 │   └── update.sh              # Script update 1-perintah untuk Linux/macOS/VPS
 ├── src/

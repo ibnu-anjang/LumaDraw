@@ -8,3 +8,7 @@ docker compose down
 
 echo ">> Status container saat ini:"
 docker compose ps
+
+if command -v notify-send >/dev/null 2>&1; then
+  notify-send -a "LumaDraw" -i "$(pwd)/public/lumadrawlogo.jpeg" "LumaDraw Dimatikan" "Container Docker telah dihentikan." >/dev/null 2>&1 || true
+fi
