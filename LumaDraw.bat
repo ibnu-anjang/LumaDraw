@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 
 cd /d "%~dp0"
-title LumaDraw — Status ^& Kontrol Cepat
+title LumaDraw - Status ^& Kontrol Cepat
 
 set "PORT=8080"
 if exist ".env" (
@@ -20,7 +20,7 @@ if "%RUNNING%"=="1" goto :menu_loop
 
 cls
 echo ====================================================
-echo   LumaDraw — Status ^& Kontrol Cepat
+echo   LumaDraw - Status ^& Kontrol Cepat
 echo ====================================================
 echo.
 echo Status saat ini : MATI (Belum berjalan)
@@ -48,7 +48,7 @@ exit /b 0
 cls
 call :check_status
 echo ====================================================
-echo   LumaDraw — Status ^& Kontrol Cepat
+echo   LumaDraw - Status ^& Kontrol Cepat
 echo ====================================================
 echo.
 if "%RUNNING%"=="1" (
