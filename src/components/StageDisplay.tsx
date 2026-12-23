@@ -173,7 +173,7 @@ function LumaWatermarkBadge({ size }: { size: WatermarkSize }) {
       }}
     >
       <img
-        src="/lumadrawlogo.png"
+        src={`${import.meta.env.BASE_URL}lumadrawlogo.png`}
         alt="LumaDraw"
         className={`object-contain ${isMd ? 'h-5 w-5' : 'h-4 w-4'}`}
       />
@@ -557,7 +557,7 @@ export function StageDisplay({
               style={{ borderColor: 'var(--ld-card-border)' }}
             >
               <img
-                src="/lumadrawlogo.png"
+                src={`${import.meta.env.BASE_URL}lumadrawlogo.png`}
                 alt="LumaDraw Logo"
                 className="h-full w-full object-contain"
               />

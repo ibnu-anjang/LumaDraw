@@ -250,17 +250,17 @@ test('PWA manifest and service worker assets are valid and complete', () => {
   };
   assert.equal(manifest.short_name, 'LumaDraw');
   assert.equal(manifest.display, 'standalone');
-  assert.equal(manifest.start_url, '/');
+  assert.ok(manifest.start_url === './' || manifest.start_url === '/');
   const sizes = new Set((manifest.icons || []).map((i) => i.sizes));
   assert.ok(sizes.has('192x192'));
   assert.ok(sizes.has('512x512'));
   for (const icon of manifest.icons || []) {
-    const iconPath = path.resolve(process.cwd(), 'public', icon.src.replace(/^\//, ''));
+    const iconPath = path.resolve(process.cwd(), 'public', icon.src.replace(/^\.?\//, ''));
     assert.ok(fs.existsSync(iconPath), `Missing icon file: ${icon.src}`);
   }
 
   const swSource = fs.readFileSync(path.resolve(process.cwd(), 'public/sw.js'), 'utf8');
   assert.ok(swSource.includes('__LUMADRAW_SW_BUILD__'));
   assert.ok(swSource.includes('__LUMADRAW_SW_PRECACHE__'));
-  assert.ok(swSource.includes('/healthz'));
+  assert.ok(swSource.includes('healthz'));
 });

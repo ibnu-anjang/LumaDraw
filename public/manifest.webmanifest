@@ -2,21 +2,21 @@
   "name": "LumaDraw — Golf & Ballroom Lucky Draw",
   "short_name": "LumaDraw",
   "description": "Platform undian interaktif Golf & Ballroom dengan mode Console Operator dan Layar Viewer.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#041B11",
   "theme_color": "#041B11",
   "lang": "id",
   "icons": [
     {
-      "src": "/lumadraw-192.png",
+      "src": "./lumadraw-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/lumadrawlogo.png",
+      "src": "./lumadrawlogo.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
@@ -26,12 +26,12 @@
     {
       "name": "Console Operator",
       "short_name": "Operator",
-      "url": "/"
+      "url": "./"
     },
     {
       "name": "Layar Viewer 2",
       "short_name": "Viewer",
-      "url": "/?view=stage"
+      "url": "./?view=stage"
     }
   ]
 }

@@ -238,7 +238,7 @@ export function OperatorConsole({
             style={{ borderColor: 'var(--ld-card-border)' }}
           >
             <img
-              src={settings.eventLogoUrl || '/lumadrawlogo.png'}
+              src={settings.eventLogoUrl || `${import.meta.env.BASE_URL}lumadrawlogo.png`}
               alt="Logo"
               className="h-full w-full object-contain"
             />

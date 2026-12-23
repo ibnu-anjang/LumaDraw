@@ -31,11 +31,20 @@ function readBuildMetadata(): { appVersion: string; gitRev: string; buildId: str
   return { appVersion, gitRev, buildId };
 }
 
+function normalizeBasePath(raw?: string): string {
+  if (!raw) return '/';
+  let p = raw.trim();
+  if (!p.startsWith('/')) p = `/${p}`;
+  if (!p.endsWith('/')) p = `${p}/`;
+  return p;
+}
+
 const meta = readBuildMetadata();
 
 function lumadrawPwaPlugin(buildId: string): Plugin {
   let outDir = 'dist';
   let rootDir = process.cwd();
+  let basePath = '/';
 
   return {
     name: 'lumadraw-pwa-stamp',
@@ -43,6 +52,7 @@ function lumadrawPwaPlugin(buildId: string): Plugin {
     configResolved(config: ResolvedConfig) {
       rootDir = config.root;
       outDir = config.build.outDir;
+      basePath = normalizeBasePath(config.base);
     },
     closeBundle() {
       const distPath = path.resolve(rootDir, outDir);
@@ -55,15 +65,15 @@ function lumadrawPwaPlugin(buildId: string): Plugin {
             .readdirSync(assetsDir)
             .filter((name) => name.endsWith('.js') || name.endsWith('.css'))
             .sort()
-            .map((name) => `/assets/${name}`)
+            .map((name) => `${basePath}assets/${name}`)
         : [];
 
       const precacheUrls = [
-        '/',
-        '/index.html',
-        '/manifest.webmanifest',
-        '/lumadraw-192.png',
-        '/lumadrawlogo.png',
+        basePath,
+        `${basePath}index.html`,
+        `${basePath}manifest.webmanifest`,
+        `${basePath}lumadraw-192.png`,
+        `${basePath}lumadrawlogo.png`,
         ...assetFiles,
       ];
 
@@ -77,6 +87,7 @@ function lumadrawPwaPlugin(buildId: string): Plugin {
 }
 
 export default defineConfig({
+  base: normalizeBasePath(process.env.VITE_BASE_PATH),
   plugins: [react(), tailwindcss(), lumadrawPwaPlugin(meta.buildId)],
   define: {
     __LUMADRAW_BUILD_ID__: JSON.stringify(meta.buildId),
