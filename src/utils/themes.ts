@@ -97,6 +97,11 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
       '--ld-glow': 'rgba(212, 175, 55, 0.34)',
       '--ld-glow-intense': 'rgba(243, 229, 171, 0.52)',
       '--ld-backdrop-tint': '4, 27, 17',
+      '--ld-surface-sub': 'rgba(255, 255, 255, 0.05)',
+      '--ld-border-sub': 'rgba(255, 255, 255, 0.16)',
+      '--ld-title-from': '#FFFFFF',
+      '--ld-title-mid': '#FFF5CC',
+      '--ld-title-to': '#D4AF37',
     },
   },
   'royal-navy': {
@@ -135,6 +140,11 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
       '--ld-glow': 'rgba(226, 185, 75, 0.34)',
       '--ld-glow-intense': 'rgba(251, 232, 166, 0.52)',
       '--ld-backdrop-tint': '7, 20, 38',
+      '--ld-surface-sub': 'rgba(255, 255, 255, 0.05)',
+      '--ld-border-sub': 'rgba(255, 255, 255, 0.16)',
+      '--ld-title-from': '#FFFFFF',
+      '--ld-title-mid': '#FFF4CC',
+      '--ld-title-to': '#E2B94B',
     },
   },
   'velvet-burgundy': {
@@ -173,6 +183,11 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
       '--ld-glow': 'rgba(230, 168, 158, 0.34)',
       '--ld-glow-intense': 'rgba(252, 226, 220, 0.5)',
       '--ld-backdrop-tint': '35, 6, 14',
+      '--ld-surface-sub': 'rgba(255, 255, 255, 0.05)',
+      '--ld-border-sub': 'rgba(255, 255, 255, 0.16)',
+      '--ld-title-from': '#FFFFFF',
+      '--ld-title-mid': '#FFF0EC',
+      '--ld-title-to': '#E6A89E',
     },
   },
   'obsidian-silver': {
@@ -211,6 +226,11 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
       '--ld-glow': 'rgba(203, 213, 225, 0.28)',
       '--ld-glow-intense': 'rgba(248, 250, 252, 0.45)',
       '--ld-backdrop-tint': '11, 13, 17',
+      '--ld-surface-sub': 'rgba(255, 255, 255, 0.05)',
+      '--ld-border-sub': 'rgba(255, 255, 255, 0.16)',
+      '--ld-title-from': '#FFFFFF',
+      '--ld-title-mid': '#F8FAFC',
+      '--ld-title-to': '#CBD5E1',
     },
   },
   'pondok-indah-golf': {
@@ -336,7 +356,13 @@ export function getThemePreset(
             '--ld-title-mid': accent,
             '--ld-title-to': accentBright,
           }
-        : {}),
+        : {
+            '--ld-surface-sub': 'rgba(255, 255, 255, 0.05)',
+            '--ld-border-sub': 'rgba(255, 255, 255, 0.16)',
+            '--ld-title-from': '#FFFFFF',
+            '--ld-title-mid': accentBright,
+            '--ld-title-to': accent,
+          }),
     },
   };
 }

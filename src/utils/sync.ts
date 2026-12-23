@@ -24,6 +24,11 @@ export interface SyncedAppState {
   stageWinnerDisplayMode: StageWinnerDisplayMode;
   isRecapOpen: boolean;
   recapFilterPrizeId: string;
+  buildId?: string;
+  resolvedTheme?: {
+    isLight: boolean;
+    cssVars: Record<string, string>;
+  };
 }
 
 export type SyncMessage =

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SlotSpinRequest } from './components/SlotDrum';
 import { WheelSpinRequest } from './components/SpinWheel';
@@ -26,6 +27,9 @@ import { getExcludedParticipantIds, selectDrawWinners } from './utils/draw';
 import { clearStoredState, getInitialState, saveState } from './utils/storage';
 import { createSyncChannel, SyncMessage } from './utils/sync';
 import { getThemePreset, getThemeStyle } from './utils/themes';
+
+const CURRENT_BUILD_ID =
+  typeof __LUMADRAW_BUILD_ID__ !== 'undefined' ? __LUMADRAW_BUILD_ID__ : 'dev';
 
 const OperatorConsole = lazy(() =>
   import('./components/OperatorConsole').then((m) => ({ default: m.OperatorConsole }))
@@ -97,23 +101,45 @@ export default function App() {
   const lastViewerPongRef = useRef<number>(0);
   const countdownTimerRef = useRef<number | null>(null);
 
+  const [syncedThemeOverride, setSyncedThemeOverride] = useState<{
+    isLight: boolean;
+    cssVars: Record<string, string>;
+  } | null>(null);
+
   const activeTheme = useMemo(
     () => getThemePreset(settings.themePreset, settings.customColors),
     [settings.themePreset, settings.customColors]
   );
+  const effectiveIsLight = isStandaloneViewer && syncedThemeOverride
+    ? syncedThemeOverride.isLight
+    : Boolean(activeTheme.isLight);
   const themeStyle = useMemo(
-    () => getThemeStyle(settings.themePreset, settings.customColors),
-    [settings.themePreset, settings.customColors]
+    () =>
+      isStandaloneViewer && syncedThemeOverride
+        ? (syncedThemeOverride.cssVars as unknown as CSSProperties)
+        : getThemeStyle(settings.themePreset, settings.customColors),
+    [isStandaloneViewer, syncedThemeOverride, settings.themePreset, settings.customColors]
   );
+
+  // Clear synced override whenever local settings theme changes normally
+  useEffect(() => {
+    setSyncedThemeOverride(null);
+  }, [settings.themePreset, settings.customColors]);
 
   // Apply unified theme CSS variables & light/dark tone directly to :root so portals, Viewer, body, and scrollbars stay 100% synced
   useEffect(() => {
+    const vars =
+      isStandaloneViewer && syncedThemeOverride
+        ? syncedThemeOverride.cssVars
+        : activeTheme.cssVars;
     const root = document.documentElement;
-    root.setAttribute('data-theme-tone', activeTheme.isLight ? 'light' : 'dark');
-    Object.entries(activeTheme.cssVars).forEach(([key, val]) => {
+    root.setAttribute('data-theme-tone', effectiveIsLight ? 'light' : 'dark');
+    Object.entries(vars).forEach(([key, val]) => {
       root.style.setProperty(key, val);
     });
-  }, [activeTheme]);
+    document.body.style.backgroundColor = vars['--ld-bg-bot'] || '';
+    document.body.style.color = vars['--ld-text-main'] || '';
+  }, [activeTheme, effectiveIsLight, isStandaloneViewer, syncedThemeOverride]);
 
   useEffect(() => {
     soundEngine.setMuted(settings.soundMuted);
@@ -196,6 +222,11 @@ export default function App() {
       stageWinnerDisplayMode,
       isRecapOpen,
       recapFilterPrizeId,
+      buildId: CURRENT_BUILD_ID,
+      resolvedTheme: {
+        isLight: Boolean(activeTheme.isLight),
+        cssVars: activeTheme.cssVars,
+      },
     };
     latestSyncPayloadRef.current = { type: 'SYNC_STATE', payload };
     if (!isStandaloneViewer) {
@@ -209,6 +240,7 @@ export default function App() {
     history,
     settings,
     activePrizeId,
+    activeTheme,
     drawMode,
     drawDuration,
     drawCount,
@@ -223,6 +255,13 @@ export default function App() {
       if (isStandaloneViewer) {
         if (msg.type === 'SYNC_STATE') {
           const s = msg.payload;
+          if (s.buildId && CURRENT_BUILD_ID !== 'dev' && s.buildId !== CURRENT_BUILD_ID) {
+            window.location.reload();
+            return;
+          }
+          if (s.resolvedTheme) {
+            setSyncedThemeOverride(s.resolvedTheme);
+          }
           setPools(s.pools);
           setParticipants(s.participants);
           setPrizes(s.prizes);
@@ -883,7 +922,7 @@ export default function App() {
   return (
     <div
       style={{ ...themeStyle, color: 'var(--ld-text-main)' }}
-      data-theme-tone={activeTheme.isLight ? 'light' : 'dark'}
+      data-theme-tone={effectiveIsLight ? 'light' : 'dark'}
       className="bg-ballroom flex h-screen w-screen overflow-hidden transition-colors duration-300"
     >
       {storageWarning && !effectiveViewerMode && (

@@ -4,6 +4,9 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: {
+    __LUMADRAW_BUILD_ID__: JSON.stringify(Date.now().toString(36)),
+  },
   build: {
     rollupOptions: {
       output: {

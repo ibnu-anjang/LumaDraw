@@ -826,7 +826,12 @@ export function StageDisplay({
           <button
             type="button"
             onClick={onToggleFullscreen}
-            className="self-start lg:self-auto flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/35 px-3 py-1.5 text-[11px] font-semibold text-white/75 opacity-65 hover:opacity-100 hover:text-white transition cursor-pointer"
+            className="self-start lg:self-auto flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-semibold opacity-80 hover:opacity-100 transition cursor-pointer"
+            style={{
+              backgroundColor: 'var(--ld-card-bg)',
+              borderColor: 'var(--ld-card-border)',
+              color: 'var(--ld-text-main)',
+            }}
             title="Masuk ke mode Fullscreen penuh tanpa tab/address bar (F atau F11)"
           >
             <Maximize2 className="h-3.5 w-3.5" style={{ color: 'var(--ld-accent)' }} />
