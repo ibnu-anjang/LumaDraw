@@ -1376,7 +1376,7 @@ export function StageDisplay({
                 type="button"
                 disabled={!canDraw}
                 onClick={onStartDraw}
-                className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-extrabold tracking-wide shadow-lg transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+                className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-extrabold tracking-wide shadow-lg transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                 style={{
                   background:
                     'linear-gradient(to right, var(--ld-accent-bright), var(--ld-accent), var(--ld-accent))',
@@ -1397,12 +1397,13 @@ export function StageDisplay({
             </div>
           </div>
         ) : (
-          !isStandaloneViewer && (
+          !isStandaloneViewer && !isPreviewMonitor && (
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={onToggleViewerPreview}
-                className="rounded-xl bg-black/25 px-3 py-1.5 text-[11px] font-medium text-white/40 opacity-25 hover:opacity-100 hover:text-white transition cursor-pointer"
+                className="rounded-xl bg-black/25 px-3 py-1.5 text-[11px] font-medium opacity-45 hover:opacity-100 transition cursor-pointer"
+                style={{ color: 'var(--ld-text-muted)' }}
               >
                 Tekan V untuk kembali ke Pengaturan
               </button>

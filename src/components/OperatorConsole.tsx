@@ -688,7 +688,7 @@ export function OperatorConsole({
               type="button"
               disabled={!canDraw}
               onClick={onStartDraw}
-              className="flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs sm:text-sm font-extrabold tracking-wide shadow-lg transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+              className="flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs sm:text-sm font-extrabold tracking-wide shadow-lg transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               style={{
                 background:
                   'linear-gradient(to right, var(--ld-accent-bright), var(--ld-accent), var(--ld-accent))',
@@ -870,7 +870,7 @@ export function OperatorConsole({
                       backgroundColor:
                         stageWinnerDisplayMode === 'all'
                           ? 'var(--ld-accent-soft)'
-                          : 'rgba(0,0,0,0.3)',
+                          : 'var(--ld-surface-sub)',
                       borderColor: 'var(--ld-accent)',
                       color: 'var(--ld-accent-bright)',
                     }}
