@@ -2,6 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Sparkles } from 'lucide-react';
 import { Participant } from '../types';
 import { soundEngine } from '../utils/audio';
+import {
+  getAutoFitGridClass,
+  getDynamicWinnerTypography,
+  getSlotRowHeightPx,
+} from '../utils/winnerSizing';
 
 export interface SlotSpinRequest {
   id: number;
@@ -12,6 +17,7 @@ export interface SlotSpinRequest {
 interface SlotDrumProps {
   participants: Participant[];
   spinRequest: SlotSpinRequest;
+  zoomScale?: number;
   isViewerMode?: boolean;
   onComplete: (winners: Participant[]) => void;
 }
@@ -51,12 +57,12 @@ function buildReelStrip(
 export function SlotDrum({
   participants,
   spinRequest,
+  zoomScale = 1,
   isViewerMode = false,
   onComplete,
 }: SlotDrumProps) {
-  const isSingle = spinRequest.winners.length === 1;
   const totalSlots = spinRequest.winners.length;
-  const rowHeight = isSingle ? 88 : totalSlots <= 3 ? 66 : totalSlots <= 6 ? 54 : 44;
+  const rowHeight = getSlotRowHeightPx(totalSlots, zoomScale);
   const itemCount =
     spinRequest.durationMs >= 7000 ? 64 : spinRequest.durationMs >= 4000 ? 48 : 34;
 
@@ -155,21 +161,15 @@ export function SlotDrum({
         </div>
       )}
 
-      {/* Physical Vertical Drum Reels */}
+      {/* Physical Vertical Drum Reels matched cleanly to final winner scale */}
       <div
-        className={`grid gap-3 ${
-          isSingle
-            ? 'grid-cols-1 max-w-2xl mx-auto'
-            : totalSlots <= 3
-            ? 'grid-cols-1 sm:grid-cols-3'
-            : totalSlots <= 6
-            ? 'grid-cols-2 lg:grid-cols-3'
-            : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4'
-        }`}
+        className={`grid w-full gap-3 sm:gap-4 ${getAutoFitGridClass(totalSlots, false)}`}
       >
         {strips.map((strip, slotIdx) => {
           const isLocked = lockedSlots[slotIdx];
           const offset = offsets[slotIdx] || 0;
+          const drumHeight = rowHeight * 3;
+          const fadeHeight = Math.max(36, Math.round(rowHeight * 0.65));
 
           return (
             <div
@@ -178,24 +178,26 @@ export function SlotDrum({
                 isLocked ? 'glow-gold-intense' : 'shadow-2xl'
               }`}
               style={{
-                height: `${rowHeight * 3}px`,
-                backgroundColor: 'var(--ld-bg-bot)',
+                height: `${drumHeight}px`,
+                backgroundColor: 'var(--ld-card-bg)',
                 borderColor: isLocked ? 'var(--ld-accent-bright)' : 'var(--ld-card-border)',
               }}
             >
               {/* Top & Bottom Fade Masks */}
               <div
-                className="pointer-events-none absolute inset-x-0 top-0 z-20 h-16"
+                className="pointer-events-none absolute inset-x-0 top-0 z-20"
                 style={{
+                  height: `${fadeHeight}px`,
                   background:
-                    'linear-gradient(to bottom, var(--ld-bg-bot) 15%, transparent 100%)',
+                    'linear-gradient(to bottom, var(--ld-card-bg) 20%, transparent 100%)',
                 }}
               />
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-20"
                 style={{
+                  height: `${fadeHeight}px`,
                   background:
-                    'linear-gradient(to top, var(--ld-bg-bot) 15%, transparent 100%)',
+                    'linear-gradient(to top, var(--ld-card-bg) 20%, transparent 100%)',
                 }}
               />
 
@@ -239,30 +241,36 @@ export function SlotDrum({
                 className="will-change-transform"
                 style={{ transform: `translate3d(0, -${offset}px, 0)` }}
               >
-                {strip.map((person, rowIdx) => (
-                  <div
-                    key={`${person.id}-${rowIdx}`}
-                    className="flex flex-col items-center justify-center px-6 text-center select-none"
-                    style={{ height: `${rowHeight}px` }}
-                  >
+                {strip.map((person, rowIdx) => {
+                  const typo = getDynamicWinnerTypography(
+                    totalSlots,
+                    person.name.length,
+                    zoomScale
+                  );
+                  return (
                     <div
-                      className={`w-full truncate font-display font-bold tracking-wide ${
-                        isSingle ? 'text-3xl sm:text-5xl' : 'text-xl sm:text-2xl'
-                      }`}
-                      style={{ color: 'var(--ld-text-main)' }}
+                      key={`${person.id}-${rowIdx}`}
+                      className="flex flex-col items-center justify-center px-6 sm:px-8 text-center select-none overflow-hidden"
+                      style={{ height: `${rowHeight}px` }}
                     >
-                      {person.name}
+                      <div
+                        className="w-full truncate font-display font-bold leading-tight tracking-wide text-champagne"
+                        style={{ fontSize: typo.nameFontSize }}
+                      >
+                        {person.name}
+                      </div>
+                      <div
+                        className="mt-0.5 w-full truncate font-semibold"
+                        style={{
+                          color: 'var(--ld-text-muted)',
+                          fontSize: typo.infoFontSize,
+                        }}
+                      >
+                        {person.info || 'Peserta Turnamen'}
+                      </div>
                     </div>
-                    <div
-                      className={`w-full truncate font-medium ${
-                        isSingle ? 'text-xs sm:text-sm' : 'text-[11px]'
-                      }`}
-                      style={{ color: 'var(--ld-text-muted)' }}
-                    >
-                      {person.info || 'Peserta Turnamen'}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           );

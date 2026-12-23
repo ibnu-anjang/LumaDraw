@@ -41,6 +41,7 @@ import {
 } from '../types';
 import { soundEngine } from '../utils/audio';
 import { getThemePreset } from '../utils/themes';
+import { getAutoFitGridClass, getDynamicWinnerTypography } from '../utils/winnerSizing';
 import { DrawCountSelector } from './DrawCountSelector';
 import { PrizeShowcaseCard } from './PrizeShowcaseCard';
 import { SlotDrum, SlotSpinRequest } from './SlotDrum';
@@ -158,69 +159,15 @@ function getFrameClasses(style: LogoFrameStyle): {
   }
 }
 
-function getAutoFitGridClass(count: number, hasSideWheel = false): string {
-  if (count <= 1) return hasSideWheel ? 'grid-cols-1' : 'grid-cols-1 max-w-2xl mx-auto';
-  if (count === 2) return 'grid-cols-1 sm:grid-cols-2';
-  if (count === 3) return hasSideWheel ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-3';
-  if (count === 4) return 'grid-cols-2';
-  if (count <= 6) return 'grid-cols-2 lg:grid-cols-3';
-  if (count <= 9) return 'grid-cols-2 sm:grid-cols-3';
-  return 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4';
-}
-
-function getDynamicWinnerTypography(
-  count: number,
-  nameLength: number,
-  zoomScale: number
-): {
-  nameFontSize: string;
-  infoFontSize: string;
-  cardPadding: string;
-} {
-  const safeZoom = Math.min(
-    zoomScale,
-    count >= 7 ? 1.22 : count >= 4 ? 1.38 : 1.75
-  );
-  const lengthFactor =
-    nameLength > 28 ? 0.72 : nameLength > 20 ? 0.84 : nameLength > 14 ? 0.93 : 1;
-  const multiplier = +(safeZoom * lengthFactor).toFixed(3);
-
-  if (count === 1) {
-    return {
-      nameFontSize: `calc(clamp(2rem, 4.4vw, 4.2rem) * ${multiplier})`,
-      infoFontSize: `calc(clamp(0.95rem, 1.4vw, 1.35rem) * ${Math.max(0.85, safeZoom * 0.92)})`,
-      cardPadding: 'py-8 px-7 sm:py-11 sm:px-8',
-    };
-  }
-  if (count <= 3) {
-    return {
-      nameFontSize: `calc(clamp(1.3rem, 2.4vw, 2.4rem) * ${multiplier})`,
-      infoFontSize: `calc(clamp(0.75rem, 1vw, 0.95rem) * ${Math.max(0.82, safeZoom * 0.9)})`,
-      cardPadding: 'py-5 px-4 sm:py-7 sm:px-5',
-    };
-  }
-  if (count <= 6) {
-    return {
-      nameFontSize: `calc(clamp(1.05rem, 1.75vw, 1.7rem) * ${multiplier})`,
-      infoFontSize: `calc(clamp(0.7rem, 0.85vw, 0.85rem) * ${Math.max(0.8, safeZoom * 0.88)})`,
-      cardPadding: 'py-3.5 px-3.5 sm:py-4 sm:px-4',
-    };
-  }
-  return {
-    nameFontSize: `calc(clamp(0.9rem, 1.35vw, 1.35rem) * ${multiplier})`,
-    infoFontSize: `calc(clamp(0.65rem, 0.75vw, 0.78rem) * ${Math.max(0.78, safeZoom * 0.85)})`,
-    cardPadding: 'py-2.5 px-3',
-  };
-}
-
 function LumaWatermarkBadge({ size }: { size: WatermarkSize }) {
   const isMd = size === 'md';
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-full border bg-black/45 backdrop-blur-md shadow-lg ${
+      className={`inline-flex items-center gap-2 rounded-full border backdrop-blur-md shadow-lg ${
         isMd ? 'px-3.5 py-1.5 text-xs' : 'px-2.5 py-1 text-[10px]'
       }`}
       style={{
+        backgroundColor: 'var(--ld-card-bg)',
         borderColor: 'var(--ld-card-border)',
         color: 'var(--ld-text-muted)',
       }}
@@ -495,9 +442,9 @@ export function StageDisplay({
 
   return (
     <div
-      className={`relative flex flex-1 flex-col justify-between overflow-hidden px-4 py-3 sm:px-7 sm:py-4 ${
+      className={`bg-ballroom relative flex flex-1 flex-col justify-between overflow-hidden px-4 py-3 sm:px-7 sm:py-4 ${
         isPreviewMonitor
-          ? 'bg-ballroom h-[720px] w-[1280px] shrink-0'
+          ? 'h-[720px] w-[1280px] shrink-0'
           : isViewerMode
           ? 'h-screen w-screen'
           : 'min-h-screen'
@@ -539,9 +486,10 @@ export function StageDisplay({
       {/* Dramatic 3-2-1 Countdown Overlay */}
       {countdownValue !== null && (
         <div
-          className={`inset-0 z-40 flex flex-col items-center justify-center bg-black/65 backdrop-blur-sm ${
+          className={`inset-0 z-40 flex flex-col items-center justify-center backdrop-blur-sm ${
             isPreviewMonitor ? 'absolute' : 'fixed'
           }`}
+          style={{ backgroundColor: 'rgba(var(--ld-backdrop-tint), 0.78)' }}
         >
           <div
             className="mb-3 rounded-full border px-5 py-1.5 text-xs font-extrabold tracking-[0.25em] uppercase"
@@ -718,16 +666,25 @@ export function StageDisplay({
                 <button
                   type="button"
                   onClick={onOpenViewerWindow}
-                  className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                     viewerConnected
-                      ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-400/50'
-                      : 'bg-emerald-950/75 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-900/80'
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60'
+                      : 'hover:brightness-110'
                   }`}
+                  style={
+                    !viewerConnected
+                      ? {
+                          backgroundColor: 'var(--ld-accent-soft)',
+                          borderColor: 'var(--ld-card-border)',
+                          color: 'var(--ld-accent-bright)',
+                        }
+                      : undefined
+                  }
                   title="Buka jendela Layar Viewer bersih untuk Proyektor / Extended Display"
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${
-                      viewerConnected ? 'bg-emerald-400 animate-pulse' : 'bg-white/40'
+                      viewerConnected ? 'bg-emerald-400 animate-pulse' : 'bg-current opacity-55'
                     }`}
                   />
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -1030,6 +987,7 @@ export function StageDisplay({
             <SlotDrum
               participants={eligibleParticipants}
               spinRequest={slotSpinRequest}
+              zoomScale={winnerZoom}
               isViewerMode={isViewerMode}
               onComplete={handleSlotComplete}
             />
@@ -1143,7 +1101,7 @@ export function StageDisplay({
                   <button
                     type="button"
                     onClick={() => onForfeitAndRedraw()}
-                    className="flex items-center gap-2 rounded-2xl border border-rose-400/50 bg-rose-950/75 px-4 py-2 text-xs sm:text-sm font-bold text-rose-100 shadow-lg hover:bg-rose-900 transition cursor-pointer"
+                    className="flex items-center gap-2 rounded-2xl border border-rose-500/55 bg-rose-500/15 px-4 py-2 text-xs sm:text-sm font-bold text-rose-200 shadow-lg hover:bg-rose-500/25 transition cursor-pointer"
                   >
                     <RotateCcw className="h-4 w-4" />
                     <span>Hanguskan & Undi Ulang</span>
@@ -1296,10 +1254,11 @@ export function StageDisplay({
         {!isViewerMode ? (
           <div className="flex justify-center">
             <div
-              className="flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border p-2 shadow-2xl backdrop-blur-md text-white"
+              className="flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border p-2 shadow-2xl backdrop-blur-md"
               style={{
                 backgroundColor: 'var(--ld-card-bg)',
                 borderColor: 'var(--ld-card-border)',
+                color: 'var(--ld-text-main)',
               }}
             >
               {/* Mode Toggle */}

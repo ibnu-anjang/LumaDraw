@@ -8,8 +8,13 @@ import {
   secureRandomInt,
   selectDrawWinners,
 } from '../src/utils/draw.ts';
+import { DEFAULT_POOL_ID, DEFAULT_POOLS } from '../src/data/sampleData.ts';
 import { exportStateBackupJson, parseStateBackupJson } from '../src/utils/storage.ts';
 import { getThemePreset, THEME_LIST, THEME_PRESETS } from '../src/utils/themes.ts';
+import {
+  getDynamicWinnerTypography,
+  getSlotRowHeightPx,
+} from '../src/utils/winnerSizing.ts';
 
 const SAMPLE_POOL: Participant[] = Array.from({ length: 12 }, (_, idx) => ({
   id: `p-${idx + 1}`,
@@ -211,4 +216,20 @@ test('selectDrawWinners prioritizes eligible designated winners and fills remain
   const resRandom = selectDrawWinners(SAMPLE_POOL, 3, []);
   assert.equal(resRandom.winners.length, 3);
   assert.deepEqual(resRandom.consumedPresetIds, []);
+});
+
+test('DEFAULT_POOLS provides Semua Peserta plus 2 ready custom templates', () => {
+  assert.ok(DEFAULT_POOLS.length >= 3);
+  assert.equal(DEFAULT_POOLS[0].id, DEFAULT_POOL_ID);
+  assert.equal(DEFAULT_POOLS[0].name, 'Semua Peserta');
+  assert.equal(DEFAULT_POOLS.slice(1).length >= 2, true);
+});
+
+test('SlotDrum row height scales cleanly with zoomScale and matches winner typography', () => {
+  const row100 = getSlotRowHeightPx(1, 1);
+  const row150 = getSlotRowHeightPx(1, 1.5);
+  assert.ok(row150 > row100);
+
+  const typo150 = getDynamicWinnerTypography(1, 12, 1.5);
+  assert.ok(typo150.nameFontSize.includes('* 1.5'));
 });

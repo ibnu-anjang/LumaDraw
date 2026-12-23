@@ -313,16 +313,25 @@ export function OperatorConsole({
             <button
               type="button"
               onClick={onOpenViewerWindow}
-              className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                 viewerConnected
-                  ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-400/50'
-                  : 'bg-emerald-950/75 text-emerald-200 border border-emerald-500/35 hover:bg-emerald-900/80'
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60'
+                  : 'hover:brightness-110'
               }`}
+              style={
+                !viewerConnected
+                  ? {
+                      backgroundColor: 'var(--ld-accent-soft)',
+                      borderColor: 'var(--ld-card-border)',
+                      color: 'var(--ld-accent-bright)',
+                    }
+                  : undefined
+              }
               title="Buka jendela Layar Viewer bersih untuk Proyektor / Extended Display"
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  viewerConnected ? 'bg-emerald-400 animate-pulse' : 'bg-white/40'
+                  viewerConnected ? 'bg-emerald-400 animate-pulse' : 'bg-current opacity-55'
                 }`}
               />
               <ExternalLink className="h-3.5 w-3.5" />
@@ -824,7 +833,7 @@ export function OperatorConsole({
                     <button
                       type="button"
                       onClick={() => onForfeitAndRedraw()}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-400/50 bg-rose-950/75 px-3 py-2 text-xs font-bold text-rose-100 hover:bg-rose-900 transition cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/55 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/25 transition cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>Hanguskan &amp; Undi Ulang</span>

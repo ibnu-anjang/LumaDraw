@@ -139,9 +139,9 @@ export function PrizeShowcaseCard({
         {/* Optional Category Ribbon (hidden completely if category is empty) */}
         {categoryLabel && (
           <div
-            className="absolute left-3 top-3 rounded-full border px-3.5 py-1 text-[11px] font-extrabold tracking-widest uppercase backdrop-blur-md"
+            className="absolute left-3 top-3 rounded-full border px-3.5 py-1 text-[11px] font-extrabold tracking-widest uppercase backdrop-blur-md shadow"
             style={{
-              backgroundColor: 'rgba(0, 0, 0, 0.55)',
+              backgroundColor: 'var(--ld-card-bg)',
               borderColor: 'var(--ld-card-border)',
               color: 'var(--ld-accent-bright)',
             }}

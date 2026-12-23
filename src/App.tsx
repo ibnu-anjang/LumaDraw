@@ -97,6 +97,24 @@ export default function App() {
   const lastViewerPongRef = useRef<number>(0);
   const countdownTimerRef = useRef<number | null>(null);
 
+  const activeTheme = useMemo(
+    () => getThemePreset(settings.themePreset, settings.customColors),
+    [settings.themePreset, settings.customColors]
+  );
+  const themeStyle = useMemo(
+    () => getThemeStyle(settings.themePreset, settings.customColors),
+    [settings.themePreset, settings.customColors]
+  );
+
+  // Apply unified theme CSS variables & light/dark tone directly to :root so portals, Viewer, body, and scrollbars stay 100% synced
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme-tone', activeTheme.isLight ? 'light' : 'dark');
+    Object.entries(activeTheme.cssVars).forEach(([key, val]) => {
+      root.style.setProperty(key, val);
+    });
+  }, [activeTheme]);
+
   useEffect(() => {
     soundEngine.setMuted(settings.soundMuted);
   }, [settings.soundMuted]);
@@ -120,6 +138,33 @@ export default function App() {
 
     return () => window.clearTimeout(timerId);
   }, [isStandaloneViewer, pools, participants, prizes, history, settings, activePrizeId]);
+
+  // Flush theme & branding changes immediately to localStorage so standalone Viewer tabs always mount with latest theme
+  useEffect(() => {
+    if (isStandaloneViewer || !latestPersistRef.current) return;
+    const res = saveState({
+      ...latestPersistRef.current,
+      settings,
+    });
+    setStorageWarning(Boolean(!res.ok && res.quotaExceeded));
+  }, [isStandaloneViewer, settings.themePreset, settings.customColors]);
+
+  // Cross-tab localStorage fallback sync for Standalone Viewer (complements BroadcastChannel)
+  useEffect(() => {
+    if (!isStandaloneViewer) return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== 'lumadraw_state_v1' || !e.newValue) return;
+      const synced = getInitialState();
+      setPools(synced.pools);
+      setParticipants(synced.participants);
+      setPrizes(synced.prizes);
+      setHistory(synced.history);
+      setSettings(synced.settings);
+      setActivePrizeId(synced.activePrizeId);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [isStandaloneViewer]);
 
   useEffect(() => {
     if (isStandaloneViewer) return;
@@ -829,14 +874,6 @@ export default function App() {
   };
 
   const effectiveViewerMode = isStandaloneViewer || isViewerPreview;
-  const activeTheme = useMemo(
-    () => getThemePreset(settings.themePreset, settings.customColors),
-    [settings.themePreset, settings.customColors]
-  );
-  const themeStyle = useMemo(
-    () => getThemeStyle(settings.themePreset, settings.customColors),
-    [settings.themePreset, settings.customColors]
-  );
 
   const handleOpenViewerWindow = () => {
     const url = `${window.location.origin}${window.location.pathname}?view=stage`;

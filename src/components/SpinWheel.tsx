@@ -279,9 +279,21 @@ export function SpinWheel({
           <div
             className="rounded-full border px-4 py-1 text-xs font-extrabold tracking-wide shadow-lg transition-all"
             style={{
-              backgroundColor: isDrawing ? 'rgba(245, 158, 11, 0.2)' : 'var(--ld-card-bg)',
-              borderColor: isDrawing ? 'rgba(251, 191, 36, 0.7)' : 'var(--ld-accent)',
-              color: isDrawing ? '#FEF3C7' : 'var(--ld-accent-bright)',
+              backgroundColor: isDrawing
+                ? theme.isLight
+                  ? 'rgba(234, 88, 12, 0.16)'
+                  : 'rgba(245, 158, 11, 0.2)'
+                : 'var(--ld-card-bg)',
+              borderColor: isDrawing
+                ? theme.isLight
+                  ? '#EA580C'
+                  : 'rgba(251, 191, 36, 0.7)'
+                : 'var(--ld-accent)',
+              color: isDrawing
+                ? theme.isLight
+                  ? '#9A3412'
+                  : '#FEF3C7'
+                : 'var(--ld-accent-bright)',
             }}
           >
             {isDrawing ? '🎯 ' : '🏆 '}
@@ -301,10 +313,13 @@ export function SpinWheel({
       </div>
 
       {/* Top Pointer Needle */}
-      <div className="relative z-20 -mb-4 flex flex-col items-center drop-shadow-[0_6px_12px_rgba(0,0,0,0.65)]">
+      <div className="relative z-20 -mb-4 flex flex-col items-center drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]">
         <div
-          className="h-3.5 w-3.5 rounded-full ring-2 ring-black"
-          style={{ backgroundColor: theme.accentBrightHex }}
+          className="h-3.5 w-3.5 rounded-full ring-2"
+          style={{
+            backgroundColor: theme.accentBrightHex,
+            boxShadow: `0 0 0 2px ${theme.contrastTextHex}`,
+          }}
         />
         <div
           className="h-0 w-0 border-l-[15px] border-r-[15px] border-t-[28px] border-l-transparent border-r-transparent"

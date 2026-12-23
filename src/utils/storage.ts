@@ -9,6 +9,7 @@ import {
 import type { PersistedState, ThemePresetId } from '../types/index.ts';
 
 const STORAGE_KEY = 'lumadraw_state_v1';
+const POOL_TEMPLATES_SEEDED_KEY = 'lumadraw_pool_templates_v1';
 
 const VALID_THEMES: ThemePresetId[] = [
   'emerald-gold',
@@ -34,10 +35,27 @@ export function getInitialState(): PersistedState {
         const themePreset: ThemePresetId =
           rawPreset && VALID_THEMES.includes(rawPreset) ? rawPreset : 'emerald-gold';
 
-        const pools =
+        let pools =
           Array.isArray(parsed.pools) && parsed.pools.length > 0
             ? parsed.pools
             : DEFAULT_POOLS;
+
+        // One-time backfill of the 2 default custom pool templates for existing browsers
+        if (
+          typeof localStorage !== 'undefined' &&
+          !localStorage.getItem(POOL_TEMPLATES_SEEDED_KEY) &&
+          pools.length === 1 &&
+          pools[0]?.id === DEFAULT_POOL_ID
+        ) {
+          pools = DEFAULT_POOLS;
+        }
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(POOL_TEMPLATES_SEEDED_KEY, '1');
+          }
+        } catch {
+          // Ignore storage flag failure
+        }
 
         const fallbackPoolId = pools[0]?.id || DEFAULT_POOL_ID;
 

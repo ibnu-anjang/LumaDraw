@@ -70,7 +70,6 @@ export function PrizeFormModal({
   const [category, setCategory] = useState('');
   const [totalQuota, setTotalQuota] = useState(1);
   const [poolId, setPoolId] = useState(defaultPoolId);
-  const [useCustomPool, setUseCustomPool] = useState(false);
   const [presetWinnerIds, setPresetWinnerIds] = useState<string[]>([]);
   const [presetQuery, setPresetQuery] = useState('');
   const [presetInfoInput, setPresetInfoInput] = useState('');
@@ -89,14 +88,12 @@ export function PrizeFormModal({
       setTotalQuota(editingPrize.totalQuota);
       const pid = editingPrize.poolId || defaultPoolId;
       setPoolId(pid);
-      setUseCustomPool(pid !== defaultPoolId);
       setPresetWinnerIds(editingPrize.presetWinnerIds || []);
     } else {
       setName('');
       setCategory('');
       setTotalQuota(1);
       setPoolId(defaultPoolId);
-      setUseCustomPool(false);
       setPresetWinnerIds([]);
     }
     setPresetQuery('');
@@ -125,7 +122,7 @@ export function PrizeFormModal({
     participants.filter((p) => (p.poolId || defaultPoolId) === pid).length;
 
   const defaultPool = pools.find((p) => p.id === defaultPoolId) || pools[0];
-  const effectivePoolId = useCustomPool && pools.length > 1 ? poolId : defaultPoolId;
+  const effectivePoolId = pools.some((p) => p.id === poolId) ? poolId : defaultPoolId;
 
   const poolParticipants = participants.filter(
     (p) => (p.poolId || defaultPoolId) === effectivePoolId
@@ -422,7 +419,7 @@ export function PrizeFormModal({
             </div>
           )}
 
-          {/* Anti-Confusion Participant Source Selector */}
+          {/* Sumber Peserta (Semua Peserta sebagai default + daftar khusus siap pakai) */}
           <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-white/90">
@@ -430,34 +427,20 @@ export function PrizeFormModal({
                 <span>
                   Sumber Peserta:{' '}
                   <strong style={{ color: 'var(--ld-accent-bright)' }}>
-                    {useCustomPool && pools.length > 1
-                      ? `${pools.find((p) => p.id === effectivePoolId)?.name || 'Semua Peserta'} (${getPoolCount(effectivePoolId)} orang)`
-                      : `${defaultPool?.name || 'Semua Peserta'} (${getPoolCount(defaultPoolId)} orang)`}
+                    {pools.find((p) => p.id === effectivePoolId)?.name ||
+                      defaultPool?.name ||
+                      'Semua Peserta'}{' '}
+                    ({getPoolCount(effectivePoolId)} orang)
                   </strong>
                 </span>
               </div>
-
-              {pools.length > 1 && (
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-white/75 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={useCustomPool}
-                    onChange={(e) => {
-                      setUseCustomPool(e.target.checked);
-                      if (!e.target.checked) setPoolId(defaultPoolId);
-                    }}
-                    className="h-3.5 w-3.5"
-                    style={{ accentColor: 'var(--ld-accent)' }}
-                  />
-                  <span>Gunakan daftar khusus</span>
-                </label>
-              )}
             </div>
 
-            {pools.length > 1 && useCustomPool && (
+            {pools.length > 1 && (
               <select
-                value={poolId}
+                value={effectivePoolId}
                 onChange={(e) => setPoolId(e.target.value)}
+                aria-label="Sumber Peserta"
                 className="w-full rounded-xl border border-white/20 px-3 py-2 text-xs font-bold text-white outline-none cursor-pointer"
                 style={{ backgroundColor: 'var(--ld-input-bg)' }}
               >

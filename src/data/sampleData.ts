@@ -7,6 +7,8 @@ export const DEFAULT_POOL_ID = 'pool-all';
 
 export const DEFAULT_POOLS: ParticipantPool[] = [
   { id: DEFAULT_POOL_ID, name: 'Semua Peserta' },
+  { id: 'pool-vip', name: 'VIP / Member' },
+  { id: 'pool-sponsor', name: 'Sponsor / Tamu Khusus' },
 ];
 
 export const DEFAULT_SETTINGS: EventSettings = {
