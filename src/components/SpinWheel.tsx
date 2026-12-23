@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Participant, WheelSizePreset } from '../types';
 import { soundEngine } from '../utils/audio';
 import { ThemePreset } from '../utils/themes';
@@ -173,8 +173,8 @@ export function SpinWheel({
     ctx.restore();
   };
 
-  // Redraw when idle / segments / theme change
-  useEffect(() => {
+  // Draw synchronously before first browser paint so canvas never flashes empty inside glow wrapper
+  useLayoutEffect(() => {
     if (!spinRequest) {
       drawWheel(rotationRef.current, wheelSegments);
     }
@@ -315,7 +315,7 @@ export function SpinWheel({
       {/* Top Pointer Needle */}
       <div className="relative z-20 -mb-4 flex flex-col items-center drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]">
         <div
-          className="h-3.5 w-3.5 rounded-full ring-2"
+          className="h-3.5 w-3.5 rounded-full"
           style={{
             backgroundColor: theme.accentBrightHex,
             boxShadow: `0 0 0 2px ${theme.contrastTextHex}`,
@@ -349,7 +349,7 @@ export function SpinWheel({
           : 'min(55vh, 45vw, 480px)';
         return (
           <div
-            className="relative rounded-full p-2 transition-all duration-500 ease-out"
+            className="relative rounded-full p-2 transition-[width,height] duration-300 ease-out"
             style={{
               boxShadow: '0 0 65px var(--ld-glow)',
               width: wheelDiameter,
@@ -358,7 +358,9 @@ export function SpinWheel({
           >
             <canvas
               ref={canvasRef}
-              className="h-full w-full rounded-full"
+              width={620}
+              height={620}
+              className="block h-full w-full rounded-full"
             />
           </div>
         );

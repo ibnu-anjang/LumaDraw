@@ -872,11 +872,14 @@ export function StageDisplay({
           }`}
         >
           {drawMode === 'wheel' ? (
-            <div className="relative flex h-full min-h-0 w-full flex-col items-center justify-center">
+            <div
+              key="stage-wheel"
+              className="relative flex h-full min-h-0 w-full flex-col items-center justify-center"
+            >
               {/* Wheel wrapper: big when idle/spinning; smoothly fades & scales out when winner card reveals */}
               <div
                 aria-hidden={wheelSettledWithWinners}
-                className={`flex items-center justify-center gap-6 lg:flex-row flex-col transition-all duration-500 ease-out ${
+                className={`flex items-center justify-center gap-6 lg:flex-row flex-col transition-[transform,opacity] duration-500 ease-out ${
                   wheelSettledWithWinners
                     ? 'pointer-events-none absolute inset-0 scale-75 opacity-0'
                     : 'scale-100 opacity-100'
@@ -990,6 +993,7 @@ export function StageDisplay({
             </div>
           ) : isDrawing && slotSpinRequest ? (
             <SlotDrum
+              key="stage-slot-drum"
               participants={eligibleParticipants}
               spinRequest={slotSpinRequest}
               zoomScale={winnerZoom}
@@ -997,7 +1001,7 @@ export function StageDisplay({
               onComplete={handleSlotComplete}
             />
           ) : stageWinnerCards.length > 0 ? (
-            <div className="flex w-full flex-col justify-center gap-3 min-h-0">
+            <div key="stage-winner-grid" className="flex w-full flex-col justify-center gap-3 min-h-0">
               {/* Minimalist Zoom In / Out Control Bar (Operator only) */}
               {!isViewerMode && (
                 <div className="flex items-center justify-between gap-2 px-1">
@@ -1050,6 +1054,7 @@ export function StageDisplay({
             </div>
           ) : (
             <div
+              key="stage-idle-card"
               className="w-full max-w-2xl rounded-3xl border-2 px-8 py-12 text-center backdrop-blur-md glow-gold"
               style={{
                 backgroundColor: 'var(--ld-card-bg)',
