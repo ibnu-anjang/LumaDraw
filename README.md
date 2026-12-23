@@ -6,12 +6,22 @@
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-D4AF37.svg" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/Version-1.3.0-EA580C.svg" alt="Version 1.3.0" />
   <img src="https://img.shields.io/badge/React-18-61DAFB.svg" alt="React 18" />
   <img src="https://img.shields.io/badge/TypeScript-5.6-3178C6.svg" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Docker-Ready-2496ED.svg" alt="Docker Ready" />
+  <img src="https://img.shields.io/badge/PWA-Offline%20Ready-10B981.svg" alt="PWA Ready" />
+  <img src="https://img.shields.io/badge/Docker-GHCR%20Ready-2496ED.svg" alt="Docker Ready" />
 </p>
 
-**LumaDraw** adalah aplikasi web Lucky Draw profesional **100% client-side** yang dirancang untuk layar LED/proyektor panggung pada acara turnamen golf, gala dinner, dan corporate event. Seluruh mekanik undian, audio sintetis, persistensi data (`localStorage`), sinkronisasi layar kedua (`BroadcastChannel`), serta ekspor berjalan langsung di browser tanpa ketergantungan backend maupun koneksi internet saat acara berlangsung.
+<p align="center">
+  <strong>Live Web App (GitHub Pages):</strong>
+  <a href="https://ibnu-anjang.github.io/LumaDraw/">https://ibnu-anjang.github.io/LumaDraw/</a>
+  &nbsp;|&nbsp;
+  <strong>Layar Viewer 2:</strong>
+  <a href="https://ibnu-anjang.github.io/LumaDraw/?view=stage">?view=stage</a>
+</p>
+
+**LumaDraw** adalah aplikasi web Lucky Draw profesional **100% client-side** (bisa dibuka langsung dari link browser, di-install sebagai **PWA offline**, atau dijalankan lokal via **Docker / Node.js**) yang dirancang untuk layar LED/proyektor panggung pada acara turnamen golf, gala dinner, dan corporate event. Seluruh mekanik undian acak (`crypto.getRandomValues`), audio sintetis, persistensi data (`localStorage`), sinkronisasi layar kedua (`BroadcastChannel`), serta ekspor berjalan langsung di browser tanpa ketergantungan backend maupun koneksi internet saat acara berlangsung.
 
 ---
 
@@ -27,7 +37,7 @@
 
 ### 2. Mekanik Undian & Kontrol Operator
 - **2 Mode Undian**:
-  - **Rolling Slot Drum**: Guliran fisik vertikal mulus 60fps dengan garis bidik tengah.
+  - **Rolling Slot Drum**: Guliran fisik vertikal mulus 60fps dengan garis bidik tengah dan skala ukuran yang otomatis mengikuti zoom nama pemenang.
   - **Spinning Wheel**: Roda putar HTML5 Canvas dengan pengaturan diameter (*Sedang*, *Besar*, *Penuh / Maks*), jarum penunjuk akurat, LED marquee, *live pointer ticker*, dan transisi halus yang menyembunyikan roda saat kartu pemenang tampil penuh.
 - **Kontrol Alur Pemenang & Pemenang Pilihan**:
   - **Pemenang Pilihan / Titipan per Hadiah**: Di `Pengaturan → Hadiah`, panitia dapat mencari peserta atau langsung mengetik nama pemenang khusus untuk hadiah terkait (berjalan alami lewat animasi undian).
@@ -40,7 +50,7 @@
   - **Backup & Restore (`.json`) + Panduan (`?`)**: Ekspor/impor cadangan data acara penuh antar perangkat serta modal panduan pemakaian cepat.
   - **Zoom In / Zoom Out (`+` / `-`)**: Penyesuaian ukuran nama pemenang per hadiah, tersimpan otomatis di `localStorage`.
 - **Manajemen Peserta & Keamanan Data**:
-  - **Multi-Pool Peserta**: Pool default *Semua Peserta* aktif otomatis; buat grup khusus (*VIP*, *Member*) bila diperlukan.
+  - **Multi-Pool Peserta**: Pool bawaan *Semua Peserta* aktif otomatis, dilengkapi 2 template daftar khusus siap pakai (*VIP / Member* dan *Sponsor / Tamu Khusus*) yang bisa diedit, ditambah, atau dihapus sesuai kebutuhan.
   - **Rapid Entry Modal**: Tambah peserta manual beruntun cukup tekan `Enter` (input auto-reset & auto-focus tanpa menutup modal), plus import Excel/CSV/Paste WhatsApp.
   - **Multi-Select & Verifikasi Hapus 2 Langkah**: Pilih beberapa peserta untuk hapus massal serta konfirmasi centang 2 langkah saat menghapus peserta maupun hadiah.
 - **Audio & Efek**: Web Audio API synthesizer (detak dinamis, countdown `3-2-1`, fanfare kemenangan) + konfeti (`canvas-confetti`).
@@ -81,9 +91,16 @@ npm run build
 
 ---
 
-## Deployment & Maintenance dengan Docker (Quick Start & DevOps)
+## Cara Menggunakan (Tanpa Install vs Lokal)
 
-Aplikasi dikemas dengan multi-stage Docker (`node:22-alpine` → `nginx:1.27-alpine`) lengkap dengan endpoint `/healthz` dan healthcheck container.
+### Opsi A — Langsung dari Link Browser / PWA Offline (Paling Praktis)
+1. Buka **`https://ibnu-anjang.github.io/LumaDraw/`** di browser (Chrome / Edge / Safari) pada laptop panitia — tidak perlu Docker maupun Node.js.
+2. Klik **Layar Viewer** (atau buka **`https://ibnu-anjang.github.io/LumaDraw/?view=stage`**) lalu seret tab/jendela ke layar proyektor/LED *(operator & viewer sinkron otomatis di perangkat yang sama)*.
+3. *(Opsional)* Klik ikon **Install App** di address bar browser untuk memasang sebagai aplikasi desktop standalone (**PWA**) yang tetap bisa dipakai saat Wi-Fi venue terputus.
+
+### Opsi B — Deployment Lokal dengan Docker / Node.js Fallback
+
+Aplikasi dikemas dengan multi-stage Docker (`node:22-alpine` → `nginx:1.27-alpine`) lengkap dengan endpoint `/healthz`, security/hardening Compose, pre-built image GHCR (`ghcr.io/ibnu-anjang/lumadraw:latest`), serta **fallback Node.js otomatis (`vite preview`)** di Windows maupun Linux jika Docker belum terpasang/berjalan.
 
 ### 1. Start Cepat (1 Perintah / Klik Ganda)
 
@@ -139,10 +156,15 @@ make stop             # Matikan container
 
 ```text
 LumaDraw/
-├── .github/workflows/ci.yml        # CI check (typecheck, vite build, docker build)
+├── .github/workflows/
+│   ├── ci.yml                      # CI guards (CRLF/ASCII & bash -n), test, GHCR image & Win .exe
+│   └── pages.yml                   # Auto-build & deploy ke GitHub Pages
 ├── public/
 │   ├── lumadrawlogo.ico            # Ikon shortcut Windows Desktop
-│   └── lumadrawlogo.png            # Logo default LumaDraw (transparan PNG)
+│   ├── lumadraw-192.png            # Ikon PWA 192x192
+│   ├── lumadrawlogo.png            # Logo default LumaDraw (512x512 PNG)
+│   ├── manifest.webmanifest        # Web App Manifest (PWA)
+│   └── sw.js                       # Service Worker offline cache (di-stamp saat build)
 ├── scripts/
 │   ├── windows/
 │   │   ├── LumaDrawLauncher.cs     # Source native WinForms GUI launcher (.exe berikon LumaDraw)
@@ -153,21 +175,23 @@ LumaDraw/
 │   │   ├── start.bat               # Launcher Windows (Docker / Node.js fallback)
 │   │   ├── stop.bat                # Shutdown server aman untuk Windows
 │   │   ├── uninstall-desktop.bat   # Hapus shortcut, .exe launcher & container Windows
-│   │   └── update.bat              # Script update 1-klik untuk Windows
+│   │   └── update.bat              # Updater cerdas (tag rollback, stash, pull GHCR / rebuild)
 │   └── linux/
 │       ├── doctor.sh               # Preflight check prasyarat & bentrok port di Linux
 │       ├── install-desktop.sh      # Pasang shortcut tunggal klik ganda di Desktop Linux
 │       ├── launch-desktop.sh       # Wrapper terminal untuk Linux Desktop
 │       ├── menu.sh                 # Menu interaktif & cek status LumaDraw
-│       ├── start.sh                # Launcher 1-perintah Linux/macOS + buka browser
-│       ├── stop.sh                 # Shutdown container aman untuk Linux/macOS
+│       ├── start.sh                # Launcher Linux/macOS (Docker / Node.js fallback)
+│       ├── stop.sh                 # Shutdown aman container Docker & server Node.js
 │       ├── uninstall-desktop.sh    # Hapus shortcut Desktop & container Linux
-│       └── update.sh               # Script update 1-perintah untuk Linux/macOS/VPS
+│       └── update.sh               # Updater cerdas (tag rollback, stash, pull GHCR / rebuild)
 ├── src/
-│   ├── components/                 # OperatorConsole, StageDisplay, SpinWheel, SlotDrum, dll.
-│   ├── data/sampleData.ts          # Data contoh awal (20 peserta & 4 hadiah)
+│   ├── components/                 # OperatorConsole, StageDisplay, SpinWheel, SlotDrum, HelpModal, dll.
+│   ├── data/sampleData.ts          # Data contoh awal (20 peserta, 3 pool, & 4 hadiah)
 │   ├── types/index.ts              # Tipe TypeScript terpusat
-│   └── utils/                      # audio.ts, export.ts, image.ts, storage.ts, sync.ts, themes.ts
+│   └── utils/                      # audio, draw, export, image, storage, sync, themes, winnerSizing
+├── tests/
+│   └── lumadraw.test.ts            # Unit tests (draw, tema, backup, pool, sizing, PWA)
 ├── Dockerfile
 ├── LumaDraw.bat                    # Entrypoint utama Windows (GUI/CLI launcher pintar)
 ├── LumaDraw.sh                     # Entrypoint utama Linux (launcher menu pintar)
