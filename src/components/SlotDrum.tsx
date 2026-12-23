@@ -219,20 +219,20 @@ export function SlotDrum({
                 />
               </div>
 
-              {/* Slot Header Tag */}
-              <div
-                className="pointer-events-none absolute right-3 top-2 z-30 flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
-                style={{ color: 'var(--ld-accent-bright)' }}
-              >
-                {isLocked ? (
-                  <>
-                    <Lock className="h-3 w-3 text-emerald-300" />
-                    <span className="text-emerald-200">Terkunci</span>
-                  </>
-                ) : (
-                  <span>Slot #{slotIdx + 1}</span>
-                )}
-              </div>
+              {/* Slot Locked Indicator (Operator multi-slot only; never leaks "Slot #1" on spin/viewer) */}
+              {isLocked && !isViewerMode && totalSlots > 1 && (
+                <div
+                  className="pointer-events-none absolute right-3 top-2 z-30 flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
+                  style={{
+                    backgroundColor: 'var(--ld-card-bg)',
+                    borderColor: 'var(--ld-card-border)',
+                    color: 'var(--ld-accent-bright)',
+                  }}
+                >
+                  <Lock className="h-3 w-3 text-emerald-400" />
+                  <span>Terkunci</span>
+                </div>
+              )}
 
               {/* Moving Physical Strip */}
               <div

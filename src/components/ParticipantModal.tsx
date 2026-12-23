@@ -330,7 +330,7 @@ export function ParticipantModal({
                       backgroundColor: 'var(--ld-accent)',
                       color: 'var(--ld-accent-contrast)',
                     }
-                  : { color: 'rgba(255,255,255,0.75)' }
+                  : { color: 'var(--ld-text-muted)' }
               }
             >
               <UserPlus className="h-3.5 w-3.5" />
@@ -346,7 +346,7 @@ export function ParticipantModal({
                       backgroundColor: 'var(--ld-accent)',
                       color: 'var(--ld-accent-contrast)',
                     }
-                  : { color: 'rgba(255,255,255,0.75)' }
+                  : { color: 'var(--ld-text-muted)' }
               }
             >
               <FileSpreadsheet className="h-3.5 w-3.5" />

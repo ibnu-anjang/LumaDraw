@@ -383,8 +383,8 @@ export function OperatorConsole({
             className="flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition cursor-pointer"
             style={{
               backgroundColor: isHistoryOpen ? 'var(--ld-card-bg-elevated)' : 'var(--ld-card-bg)',
-              borderColor: isHistoryOpen ? 'var(--ld-accent)' : 'rgba(255,255,255,0.18)',
-              color: isHistoryOpen ? 'var(--ld-accent-bright)' : 'rgba(255,255,255,0.9)',
+              borderColor: isHistoryOpen ? 'var(--ld-accent)' : 'var(--ld-border-sub)',
+              color: isHistoryOpen ? 'var(--ld-accent-bright)' : 'var(--ld-text-main)',
             }}
             title="Riwayat Pemenang (H)"
           >
@@ -588,7 +588,7 @@ export function OperatorConsole({
                   style={
                     drawMode === 'slot'
                       ? { backgroundColor: 'var(--ld-accent)', color: 'var(--ld-accent-contrast)' }
-                      : { color: 'rgba(255,255,255,0.85)' }
+                      : { color: 'var(--ld-text-main)' }
                   }
                 >
                   <Sparkles className="h-3.5 w-3.5" />
@@ -602,7 +602,7 @@ export function OperatorConsole({
                   style={
                     drawMode === 'wheel'
                       ? { backgroundColor: 'var(--ld-accent)', color: 'var(--ld-accent-contrast)' }
-                      : { color: 'rgba(255,255,255,0.85)' }
+                      : { color: 'var(--ld-text-main)' }
                   }
                 >
                   <Disc className="h-3.5 w-3.5" />
@@ -662,9 +662,9 @@ export function OperatorConsole({
                         color: 'var(--ld-accent-bright)',
                       }
                     : {
-                        borderColor: 'rgba(255,255,255,0.15)',
-                        backgroundColor: 'rgba(0,0,0,0.3)',
-                        color: 'rgba(255,255,255,0.65)',
+                        borderColor: 'var(--ld-border-sub)',
+                        backgroundColor: 'var(--ld-surface-sub)',
+                        color: 'var(--ld-text-muted)',
                       }
                 }
                 title="Hitung Mundur 3-2-1"

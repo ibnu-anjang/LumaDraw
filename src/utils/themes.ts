@@ -250,6 +250,8 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
       '--ld-glow': 'rgba(234, 88, 12, 0.22)',
       '--ld-glow-intense': 'rgba(249, 115, 22, 0.36)',
       '--ld-backdrop-tint': '255, 247, 237',
+      '--ld-surface-sub': 'rgba(234, 88, 12, 0.08)',
+      '--ld-border-sub': 'rgba(234, 88, 12, 0.28)',
       '--ld-title-from': '#9A3412',
       '--ld-title-mid': '#EA580C',
       '--ld-title-to': '#C2410C',
@@ -328,6 +330,8 @@ export function getThemePreset(
       '--ld-backdrop-tint': bgTintRgb,
       ...(lightTheme
         ? {
+            '--ld-surface-sub': hexRgba(accent, 0.09),
+            '--ld-border-sub': hexRgba(accent, 0.28),
             '--ld-title-from': mixHex(accent, '#18181B', 0.35),
             '--ld-title-mid': accent,
             '--ld-title-to': accentBright,

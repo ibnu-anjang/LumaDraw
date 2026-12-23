@@ -156,9 +156,9 @@ export function ImageCropModal({
                             borderColor: 'var(--ld-accent)',
                           }
                         : {
-                            borderColor: 'rgba(255,255,255,0.18)',
-                            backgroundColor: 'rgba(255,255,255,0.05)',
-                            color: 'rgba(255,255,255,0.85)',
+                            borderColor: 'var(--ld-border-sub)',
+                            backgroundColor: 'var(--ld-surface-sub)',
+                            color: 'var(--ld-text-main)',
                           }
                     }
                   >

@@ -810,8 +810,8 @@ export function StageDisplay({
                         : 'var(--ld-card-bg)',
                       borderColor: isHistoryOpen
                         ? 'var(--ld-accent)'
-                        : 'rgba(255,255,255,0.18)',
-                      color: isHistoryOpen ? 'var(--ld-accent-bright)' : 'rgba(255,255,255,0.9)',
+                        : 'var(--ld-border-sub)',
+                      color: isHistoryOpen ? 'var(--ld-accent-bright)' : 'var(--ld-text-main)',
                     }}
                     title="Riwayat Pemenang (H)"
                   >
@@ -1315,7 +1315,7 @@ export function StageDisplay({
                           backgroundColor: 'var(--ld-accent)',
                           color: 'var(--ld-accent-contrast)',
                         }
-                      : { color: 'rgba(255,255,255,0.85)' }
+                      : { color: 'var(--ld-text-main)' }
                   }
                 >
                   <Sparkles className="h-3.5 w-3.5" />
@@ -1332,7 +1332,7 @@ export function StageDisplay({
                           backgroundColor: 'var(--ld-accent)',
                           color: 'var(--ld-accent-contrast)',
                         }
-                      : { color: 'rgba(255,255,255,0.85)' }
+                      : { color: 'var(--ld-text-main)' }
                   }
                 >
                   <Disc className="h-3.5 w-3.5" />
@@ -1396,9 +1396,9 @@ export function StageDisplay({
                         color: 'var(--ld-accent-bright)',
                       }
                     : {
-                        borderColor: 'rgba(255,255,255,0.15)',
-                        backgroundColor: 'rgba(0,0,0,0.3)',
-                        color: 'rgba(255,255,255,0.65)',
+                        borderColor: 'var(--ld-border-sub)',
+                        backgroundColor: 'var(--ld-surface-sub)',
+                        color: 'var(--ld-text-muted)',
                       }
                 }
                 title="Aktifkan Hitung Mundur 3-2-1 sebelum undian dimulai"

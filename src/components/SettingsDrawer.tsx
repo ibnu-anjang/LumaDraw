@@ -411,7 +411,7 @@ export function SettingsDrawer({
                         backgroundColor: 'var(--ld-accent)',
                         color: 'var(--ld-accent-contrast)',
                       }
-                    : { color: 'rgba(255,255,255,0.75)' }
+                    : { color: 'var(--ld-text-muted)' }
                 }
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -456,7 +456,7 @@ export function SettingsDrawer({
                             backgroundColor: 'var(--ld-accent)',
                             color: 'var(--ld-accent-contrast)',
                           }
-                        : { color: 'rgba(255,255,255,0.75)' }
+                        : { color: 'var(--ld-text-muted)' }
                     }
                   >
                     Judul Teks
@@ -473,7 +473,7 @@ export function SettingsDrawer({
                             backgroundColor: 'var(--ld-accent)',
                             color: 'var(--ld-accent-contrast)',
                           }
-                        : { color: 'rgba(255,255,255,0.75)' }
+                        : { color: 'var(--ld-text-muted)' }
                     }
                   >
                     Gambar Judul / Banner
@@ -652,9 +652,9 @@ export function SettingsDrawer({
                                     borderColor: 'var(--ld-accent)',
                                   }
                                 : {
-                                    borderColor: 'rgba(255,255,255,0.15)',
-                                    backgroundColor: 'rgba(255,255,255,0.04)',
-                                    color: 'rgba(255,255,255,0.8)',
+                                    borderColor: 'var(--ld-border-sub)',
+                                    backgroundColor: 'var(--ld-surface-sub)',
+                                    color: 'var(--ld-text-main)',
                                   }
                             }
                           >
@@ -731,7 +731,7 @@ export function SettingsDrawer({
                                     backgroundColor: 'var(--ld-accent-soft)',
                                     color: 'var(--ld-accent-bright)',
                                   }
-                                : { borderColor: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.7)' }
+                                : { borderColor: 'var(--ld-border-sub)', color: 'var(--ld-text-muted)' }
                             }
                           >
                             {pos.label}
@@ -757,7 +757,7 @@ export function SettingsDrawer({
                                     backgroundColor: 'var(--ld-accent-soft)',
                                     color: 'var(--ld-accent-bright)',
                                   }
-                                : { borderColor: 'rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.7)' }
+                                : { borderColor: 'var(--ld-border-sub)', color: 'var(--ld-text-muted)' }
                             }
                           >
                             {sz.label}
@@ -947,9 +947,9 @@ export function SettingsDrawer({
                                   borderColor: 'var(--ld-accent)',
                                 }
                               : {
-                                  borderColor: 'rgba(255,255,255,0.15)',
-                                  backgroundColor: 'rgba(255,255,255,0.04)',
-                                  color: 'rgba(255,255,255,0.8)',
+                                  borderColor: 'var(--ld-border-sub)',
+                                  backgroundColor: 'var(--ld-surface-sub)',
+                                  color: 'var(--ld-text-main)',
                                 }
                           }
                         >
@@ -1364,9 +1364,9 @@ export function SettingsDrawer({
                                 borderColor: 'var(--ld-accent)',
                               }
                             : {
-                                borderColor: 'rgba(255,255,255,0.15)',
-                                backgroundColor: 'rgba(255,255,255,0.05)',
-                                color: 'rgba(255,255,255,0.85)',
+                                borderColor: 'var(--ld-border-sub)',
+                                backgroundColor: 'var(--ld-surface-sub)',
+                                color: 'var(--ld-text-main)',
                               }
                         }
                       >
@@ -1450,9 +1450,9 @@ export function SettingsDrawer({
                                   borderColor: 'var(--ld-accent)',
                                 }
                               : {
-                                  borderColor: 'rgba(255,255,255,0.15)',
-                                  backgroundColor: 'rgba(255,255,255,0.04)',
-                                  color: 'rgba(255,255,255,0.8)',
+                                  borderColor: 'var(--ld-border-sub)',
+                                  backgroundColor: 'var(--ld-surface-sub)',
+                                  color: 'var(--ld-text-main)',
                                 }
                           }
                         >

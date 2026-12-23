@@ -127,7 +127,7 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
                 },
                 {
                   step: '4. Undi & Verifikasi Pemenang',
-                  body: 'Pilih mode Slot Drum atau Spinning Wheel, tentukan jumlah pemenang (1/2/3/5/10 atau Pilihan bebas), lalu tekan Space untuk mulai.',
+                  body: 'Pilih mode Slot Drum atau Spinning Wheel, tentukan jumlah tarikan (1/2/3/5/10), lalu tekan Space untuk mulai mengundi.',
                   icon: Award,
                 },
               ].map((item) => {
@@ -173,10 +173,10 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
               >
                 <div className="flex items-center gap-1.5 font-bold" style={{ color: 'var(--ld-accent-bright)' }}>
                   <Disc className="h-3.5 w-3.5" style={{ color: 'var(--ld-accent)' }} />
-                  <span>Pemenang Pilihan (Titipan) &amp; Jumlah Tarikan</span>
+                  <span>Pemenang Pilihan / Titipan per Hadiah</span>
                 </div>
                 <p style={{ color: 'var(--ld-text-muted)' }}>
-                  Di <strong>Pengaturan → Hadiah → Edit/Tambah Hadiah</strong>, panitia bisa menambahkan nama <strong>Pemenang Pilihan</strong> khusus untuk hadiah terkait (tetap tampil natural lewat animasi). Selain preset 1/2/3/5/10, kolom <strong>Pilihan (1–50)</strong> mengatur jumlah pemenang per tarikan.
+                  Di <strong>Pengaturan → Hadiah → Edit/Tambah Hadiah</strong>, panitia bisa mencari nama peserta atau langsung mengetik nama <strong>Pemenang Pilihan</strong> khusus untuk hadiah terkait (tetap tampil natural lewat animasi normal).
                 </p>
               </div>
 

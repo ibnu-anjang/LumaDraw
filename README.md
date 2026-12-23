@@ -29,8 +29,9 @@
 - **2 Mode Undian**:
   - **Rolling Slot Drum**: Guliran fisik vertikal mulus 60fps dengan garis bidik tengah.
   - **Spinning Wheel**: Roda putar HTML5 Canvas dengan pengaturan diameter (*Sedang*, *Besar*, *Penuh / Maks*), jarum penunjuk akurat, LED marquee, *live pointer ticker*, dan transisi halus yang menyembunyikan roda saat kartu pemenang tampil penuh.
-- **Kontrol Alur Pemenang & Jumlah Fleksibel**:
-  - **Pemenang Pilihan per Hadiah & Jumlah Tarikan Bebas (`1, 2, 3, 5, 10` atau `Pilihan 1–50`)**: Mendukung penetapan antrean pemenang pilihan pada hadiah tertentu dan jumlah tarikan kustom.
+- **Kontrol Alur Pemenang & Pemenang Pilihan**:
+  - **Pemenang Pilihan / Titipan per Hadiah**: Di `Pengaturan → Hadiah`, panitia dapat mencari peserta atau langsung mengetik nama pemenang khusus untuk hadiah terkait (berjalan alami lewat animasi undian).
+  - **Tarikan Cepat (`1, 2, 3, 5, 10`)**: Mengundi 1 hingga 10 pemenang sekaligus.
   - **Stay on Active Prize**: Tetap berada di hadiah aktif setelah kocokan selesai agar MC/operator dapat memverifikasi kehadiran pemenang.
   - **Hanguskan & Undi Ulang** / **Hanguskan per Pemenang**: Mengembalikan kuota hadiah dan mencatat status `Hangus` di riwayat audit.
   - **Kocok Lagi (`R`)**: Mengocok otomatis jumlah slot pengganti yang masih kurang.

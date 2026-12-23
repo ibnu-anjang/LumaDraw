@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Gift, Image as ImageIcon, Plus, RefreshCw, Sparkles, Target, Trash2, Users, X } from 'lucide-react';
+import {
+  Check,
+  Gift,
+  Image as ImageIcon,
+  Plus,
+  RefreshCw,
+  Search,
+  Sparkles,
+  Target,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
 import { Participant, ParticipantPool, Prize } from '../types';
 
 const CATEGORY_QUICK_TAGS = [
@@ -60,9 +72,9 @@ export function PrizeFormModal({
   const [poolId, setPoolId] = useState(defaultPoolId);
   const [useCustomPool, setUseCustomPool] = useState(false);
   const [presetWinnerIds, setPresetWinnerIds] = useState<string[]>([]);
-  const [presetNameInput, setPresetNameInput] = useState('');
+  const [presetQuery, setPresetQuery] = useState('');
   const [presetInfoInput, setPresetInfoInput] = useState('');
-  const [presetSearch, setPresetSearch] = useState('');
+  const [showPresetDropdown, setShowPresetDropdown] = useState(false);
   const [previewFit, setPreviewFit] = useState<'cover' | 'contain'>('cover');
 
   useEffect(() => {
@@ -87,9 +99,9 @@ export function PrizeFormModal({
       setUseCustomPool(false);
       setPresetWinnerIds([]);
     }
-    setPresetNameInput('');
+    setPresetQuery('');
     setPresetInfoInput('');
-    setPresetSearch('');
+    setShowPresetDropdown(false);
   }, [isOpen, editingPrize, defaultPoolId]);
 
   useEffect(() => {
@@ -121,25 +133,37 @@ export function PrizeFormModal({
 
   const participantMap = new Map(participants.map((p) => [p.id, p]));
   const presetSet = new Set(presetWinnerIds);
-  const availablePresetCandidates = poolParticipants.filter((p) => {
+  const trimmedQuery = presetQuery.trim();
+  const normalizedQuery = trimmedQuery.toLowerCase();
+
+  const matchingCandidates = poolParticipants.filter((p) => {
     if (presetSet.has(p.id)) return false;
-    const q = presetSearch.trim().toLowerCase();
-    if (!q) return true;
-    return p.name.toLowerCase().includes(q) || p.info.toLowerCase().includes(q);
+    if (!normalizedQuery) return true;
+    return (
+      p.name.toLowerCase().includes(normalizedQuery) ||
+      p.info.toLowerCase().includes(normalizedQuery)
+    );
   });
 
-  const handleAddTypedPresetWinner = () => {
-    const cleanName = presetNameInput.trim();
-    if (!cleanName) return;
-    const id = onEnsureParticipant(cleanName, presetInfoInput.trim(), effectivePoolId);
+  const hasExactPoolMatch = Boolean(
+    normalizedQuery &&
+      poolParticipants.some((p) => p.name.trim().toLowerCase() === normalizedQuery)
+  );
+
+  const handlePickExistingPreset = (id: string) => {
     setPresetWinnerIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
-    setPresetNameInput('');
+    setPresetQuery('');
     setPresetInfoInput('');
+    setShowPresetDropdown(false);
   };
 
-  const handleSelectExistingPreset = (id: string) => {
-    if (!id) return;
+  const handleAddNewPresetWinner = () => {
+    if (!trimmedQuery) return;
+    const id = onEnsureParticipant(trimmedQuery, presetInfoInput.trim(), effectivePoolId);
     setPresetWinnerIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setPresetQuery('');
+    setPresetInfoInput('');
+    setShowPresetDropdown(false);
   };
 
   const handleRemovePreset = (id: string) => {
@@ -244,9 +268,9 @@ export function PrizeFormModal({
                             borderColor: 'var(--ld-accent)',
                           }
                         : {
-                            borderColor: 'rgba(255,255,255,0.18)',
-                            backgroundColor: 'rgba(255,255,255,0.05)',
-                            color: 'rgba(255,255,255,0.85)',
+                            borderColor: 'var(--ld-border-sub)',
+                            backgroundColor: 'var(--ld-surface-sub)',
+                            color: 'var(--ld-text-main)',
                           }
                     }
                   >
@@ -446,14 +470,14 @@ export function PrizeFormModal({
             )}
           </div>
 
-          {/* Pemenang Pilihan / Titipan per Hadiah (Opsional, rahasia di operator) */}
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 space-y-3">
+          {/* Pemenang Pilihan / Titipan per Hadiah (1-Kotak Pencarian & Tambah Cepat) */}
+          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold">
                 <Target className="h-4 w-4" style={{ color: 'var(--ld-accent)' }} />
                 <span>
                   Pemenang Pilihan / Titipan{' '}
-                  <span className="font-normal opacity-60">(Opsional — urutan sesuai antrean)</span>
+                  <span className="font-normal opacity-60">(Opsional)</span>
                 </span>
               </div>
               {presetWinnerIds.length > 0 && (
@@ -486,7 +510,7 @@ export function PrizeFormModal({
                       <span className="font-mono text-[10px] opacity-70">#{idx + 1}</span>
                       <span>{person ? person.name : 'Peserta terhapus'}</span>
                       {person?.info && (
-                        <span className="max-w-[100px] truncate opacity-60">({person.info})</span>
+                        <span className="max-w-[100px] truncate opacity-65">({person.info})</span>
                       )}
                       <button
                         type="button"
@@ -502,84 +526,154 @@ export function PrizeFormModal({
               </div>
             )}
 
-            {/* Quick Type Name Directly */}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-              <input
-                type="text"
-                value={presetNameInput}
-                onChange={(e) => setPresetNameInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddTypedPresetWinner();
-                  }
-                }}
-                placeholder="Ketik langsung nama pemenang..."
-                className="sm:col-span-5 rounded-xl border border-white/15 px-3 py-1.5 text-xs outline-none"
-                style={{ backgroundColor: 'var(--ld-input-bg)' }}
-              />
-              <input
-                type="text"
-                value={presetInfoInput}
-                onChange={(e) => setPresetInfoInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddTypedPresetWinner();
-                  }
-                }}
-                placeholder="Info / Flight (opsional)"
-                className="sm:col-span-4 rounded-xl border border-white/15 px-3 py-1.5 text-xs outline-none"
-                style={{ backgroundColor: 'var(--ld-input-bg)' }}
-              />
-              <button
-                type="button"
-                onClick={handleAddTypedPresetWinner}
-                disabled={!presetNameInput.trim()}
-                className="sm:col-span-3 inline-flex items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition hover:brightness-110 disabled:opacity-40 cursor-pointer"
+            {/* Single Search-or-Add Input */}
+            <div className="relative">
+              <div
+                className="flex items-center gap-2 rounded-xl border px-3 py-2"
                 style={{
-                  backgroundColor: 'var(--ld-accent-soft)',
-                  borderColor: 'var(--ld-card-border)',
-                  color: 'var(--ld-accent-bright)',
+                  backgroundColor: 'var(--ld-input-bg)',
+                  borderColor: showPresetDropdown ? 'var(--ld-accent)' : 'var(--ld-card-border)',
                 }}
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Tambah</span>
-              </button>
-            </div>
-
-            {/* Or Pick Existing Participant */}
-            {poolParticipants.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <Search className="h-3.5 w-3.5 shrink-0 opacity-60" />
                 <input
                   type="text"
-                  value={presetSearch}
-                  onChange={(e) => setPresetSearch(e.target.value)}
-                  placeholder="Cari peserta yang sudah ada..."
-                  className="w-44 rounded-xl border border-white/15 px-2.5 py-1.5 text-[11px] outline-none"
-                  style={{ backgroundColor: 'var(--ld-input-bg)' }}
+                  value={presetQuery}
+                  onFocus={() => setShowPresetDropdown(true)}
+                  onChange={(e) => {
+                    setPresetQuery(e.target.value);
+                    setShowPresetDropdown(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (trimmedQuery) {
+                        if (matchingCandidates.length === 1) {
+                          handlePickExistingPreset(matchingCandidates[0].id);
+                        } else {
+                          handleAddNewPresetWinner();
+                        }
+                      }
+                    } else if (e.key === 'Escape') {
+                      setShowPresetDropdown(false);
+                    }
+                  }}
+                  placeholder="Cari nama peserta, atau ketik nama baru lalu Enter..."
+                  className="w-full bg-transparent text-xs outline-none"
                 />
-                <select
-                  value=""
-                  onChange={(e) => handleSelectExistingPreset(e.target.value)}
-                  className="flex-1 min-w-[180px] rounded-xl border border-white/15 px-2.5 py-1.5 text-[11px] font-semibold outline-none cursor-pointer"
-                  style={{ backgroundColor: 'var(--ld-input-bg)' }}
-                >
-                  <option value="" className="bg-slate-950 text-white">
-                    -- Atau pilih dari daftar peserta ({availablePresetCandidates.length}) --
-                  </option>
-                  {availablePresetCandidates.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-slate-950 text-white">
-                      {p.name}
-                      {p.info ? ` (${p.info})` : ''}
-                    </option>
-                  ))}
-                </select>
+                {presetQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPresetQuery('');
+                      setPresetInfoInput('');
+                    }}
+                    className="rounded p-0.5 opacity-60 hover:opacity-100 cursor-pointer"
+                    title="Bersihkan pencarian"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : (
+                  poolParticipants.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPresetDropdown((prev) => !prev)}
+                      className="shrink-0 text-[10px] font-bold opacity-75 hover:opacity-100 cursor-pointer"
+                      style={{ color: 'var(--ld-accent-bright)' }}
+                    >
+                      {showPresetDropdown ? 'Tutup' : `Lihat (${poolParticipants.length})`}
+                    </button>
+                  )
+                )}
               </div>
-            )}
+
+              {/* Instant Live Suggestions & Direct Create Option */}
+              {(showPresetDropdown || trimmedQuery.length > 0) && (
+                <div
+                  className="mt-1.5 max-h-44 overflow-y-auto rounded-xl border p-1.5 space-y-1 shadow-xl"
+                  style={{
+                    backgroundColor: 'var(--ld-input-bg)',
+                    borderColor: 'var(--ld-card-border)',
+                  }}
+                >
+                  {matchingCandidates.slice(0, 8).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handlePickExistingPreset(p.id)}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-white/10 transition cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold">{p.name}</div>
+                        {p.info && (
+                          <div className="truncate text-[10px] opacity-65">{p.info}</div>
+                        )}
+                      </div>
+                      <span
+                        className="shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold"
+                        style={{
+                          backgroundColor: 'var(--ld-accent-soft)',
+                          color: 'var(--ld-accent-bright)',
+                        }}
+                      >
+                        + Pilih
+                      </span>
+                    </button>
+                  ))}
+
+                  {matchingCandidates.length > 8 && (
+                    <div className="px-2.5 py-1 text-[10px] opacity-60">
+                      Menampilkan 8 teratas — ketik lebih spesifik untuk mempersempit...
+                    </div>
+                  )}
+
+                  {trimmedQuery && !hasExactPoolMatch && (
+                    <div
+                      className="mt-1 flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed p-2"
+                      style={{ borderColor: 'var(--ld-card-border)' }}
+                    >
+                      <input
+                        type="text"
+                        value={presetInfoInput}
+                        onChange={(e) => setPresetInfoInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddNewPresetWinner();
+                          }
+                        }}
+                        placeholder="Info / Flight (opsional)"
+                        className="flex-1 min-w-[120px] rounded-lg border border-white/15 px-2.5 py-1 text-[11px] outline-none"
+                        style={{ backgroundColor: 'var(--ld-card-bg)' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddNewPresetWinner}
+                        className="inline-flex items-center gap-1 rounded-lg px-3 py-1 text-[11px] font-bold transition hover:brightness-110 cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--ld-accent)',
+                          color: 'var(--ld-accent-contrast)',
+                        }}
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>Tambah &ldquo;{trimmedQuery}&rdquo;</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {matchingCandidates.length === 0 && (!trimmedQuery || hasExactPoolMatch) && (
+                    <div className="px-2.5 py-2 text-center text-[11px] opacity-65">
+                      {poolParticipants.length === 0
+                        ? 'Daftar peserta masih kosong — ketik nama di atas untuk menambah.'
+                        : 'Tidak ada nama lain yang cocok.'}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             <p className="text-[10px] leading-relaxed opacity-65">
-              Nama di atas otomatis dimenangkan lewat animasi normal (tidak tampil sebagai titipan di layar penonton). Jika nama belum ada di daftar peserta, sistem otomatis menambahkannya ke pool hadiah ini.
+              Nama di atas otomatis dimenangkan lewat animasi normal (tidak tampil sebagai titipan di layar penonton).
             </p>
           </div>
 

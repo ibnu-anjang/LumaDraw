@@ -66,25 +66,25 @@ export function ConfirmModal({
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                 variant === 'danger'
-                  ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-                  : 'border-[#D4AF37]/40 bg-[#D4AF37]/15 text-[#F3E5AB]'
+                  ? 'border-rose-500/40 bg-rose-500/15 text-rose-400'
+                  : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
               }`}
             >
               <AlertTriangle className="h-5 w-5" />
             </div>
-            <h3 className="text-lg font-bold text-[#F8F5EE]">{title}</h3>
+            <h3 className="text-lg font-bold">{title}</h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg p-1 text-[#F8F5EE]/60 hover:bg-white/10 hover:text-white transition"
+            className="rounded-lg p-1 opacity-65 hover:bg-white/10 hover:opacity-100 transition"
             aria-label="Tutup modal"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <p className="mt-4 text-sm leading-relaxed text-[#F8F5EE]/85">{message}</p>
+        <p className="mt-4 text-sm leading-relaxed opacity-90">{message}</p>
 
         {warningNote && (
           <div className="mt-3 rounded-xl border border-rose-500/35 bg-rose-950/35 px-3.5 py-2.5 text-xs leading-relaxed text-rose-200">
@@ -93,7 +93,7 @@ export function ConfirmModal({
         )}
 
         {requireVerification && (
-          <label className="mt-4 flex items-center gap-2.5 rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 text-xs font-semibold text-white/90 cursor-pointer select-none">
+          <label className="mt-4 flex items-center gap-2.5 rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 text-xs font-semibold cursor-pointer select-none">
             <input
               type="checkbox"
               checked={verified}
@@ -108,7 +108,7 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-[#F8F5EE]/85 hover:bg-white/10 transition cursor-pointer"
+            className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium opacity-85 hover:bg-white/10 transition cursor-pointer"
           >
             {cancelLabel}
           </button>
