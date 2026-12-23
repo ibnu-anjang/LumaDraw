@@ -112,9 +112,10 @@ while true; do
   echo "    [3] Matikan Server (Stop)"
   echo "    [4] Nyalakan Server (Start)"
   echo "    [5] Update & Rebuild dari Git"
+  echo "    [6] Cek Sistem & Port (Doctor)"
   echo "    [0] Keluar (tutup jendela ini)"
   echo ""
-  read -r -p "  Pilihan [0-5]: " ans
+  read -r -p "  Pilihan [0-6]: " ans
   echo ""
 
   case "$ans" in
@@ -148,6 +149,10 @@ while true; do
     5)
       ./scripts/linux/update.sh
       echo ""
+      read -r -p "  Tekan Enter untuk kembali ke menu..."
+      ;;
+    6)
+      ./scripts/linux/doctor.sh
       read -r -p "  Tekan Enter untuk kembali ke menu..."
       ;;
     0|"")

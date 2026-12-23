@@ -1,4 +1,4 @@
-.PHONY: start build-start stop update desktop menu logs status health verify
+.PHONY: start build-start stop update desktop menu doctor uninstall logs status health verify
 
 start:
 	./scripts/linux/start.sh
@@ -17,6 +17,12 @@ desktop:
 
 menu:
 	./scripts/linux/menu.sh
+
+doctor:
+	./scripts/linux/doctor.sh
+
+uninstall:
+	./scripts/linux/uninstall-desktop.sh
 
 logs:
 	docker compose logs -f --tail=100

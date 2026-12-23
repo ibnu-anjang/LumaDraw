@@ -106,10 +106,11 @@ echo     [2] Buka Layar Viewer 2 (?view=stage)
 echo     [3] Matikan Server (Stop)
 echo     [4] Nyalakan Server (Start)
 echo     [5] Update ^& Rebuild dari Git
+echo     [6] Cek Sistem ^& Port (Doctor)
 echo     [0] Keluar (tutup jendela ini)
 echo.
 set "ans="
-set /p "ans=  Pilihan [0-5]: "
+set /p "ans=  Pilihan [0-6]: "
 echo.
 
 if "%ans%"=="" exit /b 0
@@ -119,6 +120,7 @@ if "%ans%"=="2" goto :opt_open_viewer
 if "%ans%"=="3" goto :opt_stop
 if "%ans%"=="4" goto :opt_start
 if "%ans%"=="5" goto :opt_update
+if "%ans%"=="6" goto :opt_doctor
 
 echo   Pilihan tidak dikenal.
 timeout /t 1 /nobreak >nul
@@ -168,6 +170,10 @@ echo   Tekan tombol apa saja untuk memuat ulang menu versi terbaru...
 pause >nul
 "%~f0" --cli
 exit /b 0
+
+:opt_doctor
+call "%~dp0scripts\windows\doctor.bat"
+goto :menu_loop
 
 :check_status
 set "RUNNING=0"

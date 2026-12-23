@@ -64,3 +64,4 @@ fi
 
 echo ">> Shortcut aplikasi terpasang di ${APP_DIR}/lumadraw.desktop"
 echo ">> Klik ganda LumaDraw untuk menyalakan otomatis saat mati, atau cek status / matikan saat sudah aktif."
+"${REPO_DIR}/scripts/linux/doctor.sh" --quiet || true

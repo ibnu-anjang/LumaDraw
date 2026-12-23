@@ -262,9 +262,23 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
           className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-3.5 text-xs"
           style={{ borderColor: 'var(--ld-card-border)', color: 'var(--ld-text-muted)' }}
         >
-          <span>
-            <strong style={{ color: 'var(--ld-accent-bright)' }}>LumaDraw</strong> • Dual-Screen Lucky Draw Console (100% Client-Side &amp; Offline-Ready)
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span>
+              <strong style={{ color: 'var(--ld-accent-bright)' }}>LumaDraw</strong> • Dual-Screen Lucky Draw Console (100% Client-Side &amp; Offline-Ready)
+            </span>
+            <span
+              className="rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold"
+              style={{
+                backgroundColor: 'var(--ld-accent-soft)',
+                borderColor: 'var(--ld-card-border)',
+                color: 'var(--ld-accent-bright)',
+              }}
+              title="Versi & build aktif"
+            >
+              v{typeof __LUMADRAW_APP_VERSION__ !== 'undefined' ? __LUMADRAW_APP_VERSION__ : '1.3.0'} (
+              {typeof __LUMADRAW_GIT_REV__ !== 'undefined' ? __LUMADRAW_GIT_REV__ : 'dev'})
+            </span>
+          </div>
           <button
             type="button"
             onClick={onClose}

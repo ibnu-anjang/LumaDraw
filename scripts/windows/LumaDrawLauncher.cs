@@ -69,6 +69,7 @@ namespace LumaDrawLauncher
         private readonly int port;
         private readonly string appUrl;
         private readonly string viewerUrl;
+        private readonly string versionBadge;
         private readonly string logFile;
 
         private Label statusBadge;
@@ -93,9 +94,57 @@ namespace LumaDrawLauncher
             this.port = ReadPortFromEnv(baseDir);
             this.appUrl = "http://localhost:" + this.port;
             this.viewerUrl = "http://localhost:" + this.port + "/?view=stage";
+            this.versionBadge = ReadAppVersionBadge(baseDir);
             this.logFile = Path.Combine(Path.GetTempPath(), "lumadraw-launcher.log");
 
             InitializeUi();
+        }
+
+        private static string ReadAppVersionBadge(string baseDir)
+        {
+            string ver = "1.3.0";
+            try
+            {
+                string pkgPath = Path.Combine(baseDir, "package.json");
+                if (File.Exists(pkgPath))
+                {
+                    foreach (string rawLine in File.ReadAllLines(pkgPath))
+                    {
+                        string trimmed = rawLine.Trim();
+                        if (trimmed.StartsWith("\"version\"", StringComparison.OrdinalIgnoreCase))
+                        {
+                            int colon = trimmed.IndexOf(':');
+                            if (colon > 0)
+                            {
+                                string v = trimmed.Substring(colon + 1).Trim().Trim(',', '"');
+                                if (!string.IsNullOrEmpty(v)) ver = v;
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            string rev = "";
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo("git", "rev-parse --short HEAD");
+                psi.WorkingDirectory = baseDir;
+                psi.UseShellExecute = false;
+                psi.CreateNoWindow = true;
+                psi.RedirectStandardOutput = true;
+                psi.RedirectStandardError = true;
+                using (Process p = Process.Start(psi))
+                {
+                    string outRev = p.StandardOutput.ReadToEnd().Trim();
+                    p.WaitForExit(1000);
+                    if (p.ExitCode == 0 && !string.IsNullOrEmpty(outRev)) rev = outRev;
+                }
+            }
+            catch { }
+
+            return string.IsNullOrEmpty(rev) ? "v" + ver : "v" + ver + " (" + rev + ")";
         }
 
         private static int ReadPortFromEnv(string baseDir)
@@ -135,7 +184,7 @@ namespace LumaDrawLauncher
             Color textMuted = Color.FromArgb(169, 199, 183);
 
             this.SuspendLayout();
-            this.Text = "LumaDraw - Kontrol & Status Server";
+            this.Text = "LumaDraw " + this.versionBadge + " - Kontrol & Status Server";
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
@@ -187,7 +236,7 @@ namespace LumaDrawLauncher
             titleLbl.AutoSize = true;
 
             Label subLbl = new Label();
-            subLbl.Text = "Golf & Ballroom Lucky Draw Launcher";
+            subLbl.Text = "Golf & Ballroom Lucky Draw - " + this.versionBadge;
             subLbl.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular);
             subLbl.ForeColor = textMuted;
             subLbl.Location = new Point(90, 50);

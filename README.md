@@ -108,7 +108,7 @@ Perintah di atas memasang **1 shortcut pintar `LumaDraw.desktop`** (otomatis mem
 
 - Klik ganda **`LumaDraw.bat`** untuk launcher tunggal pintar (saat mati otomatis start + buka browser lalu pilih `[M]` Menu atau `[Enter]` Tutup; saat aktif langsung tampilkan status & menu Buka Browser / Viewer / Stop / Update — otomatis memakai **Docker Desktop**, atau fallback ke **Node.js**).
 - Atau jalankan sekali **`scripts\windows\install-desktop.bat`** untuk memasang shortcut **`LumaDraw.lnk`** berikon resmi di **Desktop & Start Menu Windows**.
-- Script utilitas Windows tersedia rapi di **`scripts\windows\`** (`start.bat`, `stop.bat`, `update.bat`).
+- Script utilitas Windows tersedia rapi di **`scripts\windows\`** (`start.bat`, `stop.bat`, `update.bat`, `doctor.bat`, `uninstall-desktop.bat`).
 
 Akses aplikasi di `http://localhost:8080` (dan `http://localhost:8080/?view=stage` untuk Layar Viewer).
 
@@ -126,6 +126,8 @@ make build-start      # Build ulang & jalankan
 make update           # Pull & redeploy server
 make desktop          # Pasang shortcut Desktop Linux (.desktop)
 make menu             # Buka menu status & kontrol di terminal
+make doctor           # Cek prasyarat (Git, Docker/Node, port 8080) & auto-fix port
+make uninstall        # Bersihkan shortcut Desktop & container (tanpa hapus repo)
 make logs             # Pantau log Nginx container
 make status           # Cek status & healthcheck
 make stop             # Matikan container
@@ -144,18 +146,22 @@ LumaDraw/
 ├── scripts/
 │   ├── windows/
 │   │   ├── LumaDrawLauncher.cs     # Source native WinForms GUI launcher (.exe berikon LumaDraw)
+│   │   ├── doctor.bat              # Preflight check prasyarat & bentrok port di Windows
 │   │   ├── install-desktop.bat     # Build LumaDrawLauncher.exe & pasang shortcut Desktop Windows
 │   │   ├── launch-ui.vbs           # Fallback launcher senyap Windows
 │   │   ├── lumadraw-ui.ps1         # Fallback GUI WPF untuk Windows
 │   │   ├── start.bat               # Launcher Windows (Docker / Node.js fallback)
 │   │   ├── stop.bat                # Shutdown server aman untuk Windows
+│   │   ├── uninstall-desktop.bat   # Hapus shortcut, .exe launcher & container Windows
 │   │   └── update.bat              # Script update 1-klik untuk Windows
 │   └── linux/
+│       ├── doctor.sh               # Preflight check prasyarat & bentrok port di Linux
 │       ├── install-desktop.sh      # Pasang shortcut tunggal klik ganda di Desktop Linux
 │       ├── launch-desktop.sh       # Wrapper terminal untuk Linux Desktop
 │       ├── menu.sh                 # Menu interaktif & cek status LumaDraw
 │       ├── start.sh                # Launcher 1-perintah Linux/macOS + buka browser
 │       ├── stop.sh                 # Shutdown container aman untuk Linux/macOS
+│       ├── uninstall-desktop.sh    # Hapus shortcut Desktop & container Linux
 │       └── update.sh               # Script update 1-perintah untuk Linux/macOS/VPS
 ├── src/
 │   ├── components/                 # OperatorConsole, StageDisplay, SpinWheel, SlotDrum, dll.

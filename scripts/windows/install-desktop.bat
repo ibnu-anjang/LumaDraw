@@ -64,6 +64,7 @@ if exist "%SystemRoot%\System32\ie4uinit.exe" (
 
 if "%SILENT%"=="1" exit /b 0
 
+call "%~dp0doctor.bat" --brief
 echo.
 echo ===================================================
 echo   Shortcut GUI LumaDraw berhasil dipasang di:
