@@ -139,6 +139,10 @@ export default function App() {
     });
     document.body.style.backgroundColor = vars['--ld-bg-bot'] || '';
     document.body.style.color = vars['--ld-text-main'] || '';
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta && vars['--ld-bg-top']) {
+      themeColorMeta.setAttribute('content', vars['--ld-bg-top']);
+    }
   }, [activeTheme, effectiveIsLight, isStandaloneViewer, syncedThemeOverride]);
 
   useEffect(() => {

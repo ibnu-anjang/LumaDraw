@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
-import { defineConfig } from 'vite';
+import path from 'node:path';
+import { defineConfig, type Plugin, type ResolvedConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -32,8 +33,51 @@ function readBuildMetadata(): { appVersion: string; gitRev: string; buildId: str
 
 const meta = readBuildMetadata();
 
+function lumadrawPwaPlugin(buildId: string): Plugin {
+  let outDir = 'dist';
+  let rootDir = process.cwd();
+
+  return {
+    name: 'lumadraw-pwa-stamp',
+    apply: 'build',
+    configResolved(config: ResolvedConfig) {
+      rootDir = config.root;
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const distPath = path.resolve(rootDir, outDir);
+      const swPath = path.join(distPath, 'sw.js');
+      if (!fs.existsSync(swPath)) return;
+
+      const assetsDir = path.join(distPath, 'assets');
+      const assetFiles = fs.existsSync(assetsDir)
+        ? fs
+            .readdirSync(assetsDir)
+            .filter((name) => name.endsWith('.js') || name.endsWith('.css'))
+            .sort()
+            .map((name) => `/assets/${name}`)
+        : [];
+
+      const precacheUrls = [
+        '/',
+        '/index.html',
+        '/manifest.webmanifest',
+        '/lumadraw-192.png',
+        '/lumadrawlogo.png',
+        ...assetFiles,
+      ];
+
+      const raw = fs.readFileSync(swPath, 'utf8');
+      const stamped = raw
+        .replace(/__LUMADRAW_SW_BUILD__/g, buildId)
+        .replace(/__LUMADRAW_SW_PRECACHE__/g, JSON.stringify(precacheUrls));
+      fs.writeFileSync(swPath, stamped, 'utf8');
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), lumadrawPwaPlugin(meta.buildId)],
   define: {
     __LUMADRAW_BUILD_ID__: JSON.stringify(meta.buildId),
     __LUMADRAW_APP_VERSION__: JSON.stringify(meta.appVersion),

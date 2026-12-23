@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import type { DrawRecord, Participant, PersistedState } from '../src/types/index.ts';
 import {
@@ -232,4 +234,33 @@ test('SlotDrum row height scales cleanly with zoomScale and matches winner typog
 
   const typo150 = getDynamicWinnerTypography(1, 12, 1.5);
   assert.ok(typo150.nameFontSize.includes('* 1.5'));
+});
+
+test('PWA manifest and service worker assets are valid and complete', () => {
+  const manifestRaw = fs.readFileSync(
+    path.resolve(process.cwd(), 'public/manifest.webmanifest'),
+    'utf8'
+  );
+  const manifest = JSON.parse(manifestRaw) as {
+    name?: string;
+    short_name?: string;
+    display?: string;
+    start_url?: string;
+    icons?: Array<{ src: string; sizes: string; type: string }>;
+  };
+  assert.equal(manifest.short_name, 'LumaDraw');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, '/');
+  const sizes = new Set((manifest.icons || []).map((i) => i.sizes));
+  assert.ok(sizes.has('192x192'));
+  assert.ok(sizes.has('512x512'));
+  for (const icon of manifest.icons || []) {
+    const iconPath = path.resolve(process.cwd(), 'public', icon.src.replace(/^\//, ''));
+    assert.ok(fs.existsSync(iconPath), `Missing icon file: ${icon.src}`);
+  }
+
+  const swSource = fs.readFileSync(path.resolve(process.cwd(), 'public/sw.js'), 'utf8');
+  assert.ok(swSource.includes('__LUMADRAW_SW_BUILD__'));
+  assert.ok(swSource.includes('__LUMADRAW_SW_PRECACHE__'));
+  assert.ok(swSource.includes('/healthz'));
 });
