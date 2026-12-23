@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Disc,
   ExternalLink,
   Eye,
+  HelpCircle,
   History,
   ListChecks,
   Maximize2,
@@ -32,10 +33,14 @@ import {
   Prize,
   StageWinnerDisplayMode,
 } from '../types';
+import { DrawCountSelector } from './DrawCountSelector';
 import { SlotSpinRequest } from './SlotDrum';
 import { WheelSpinRequest } from './SpinWheel';
 import { StageDisplay } from './StageDisplay';
-import { WinnerRecapModal } from './WinnerRecapModal';
+
+const WinnerRecapModal = lazy(() =>
+  import('./WinnerRecapModal').then((m) => ({ default: m.WinnerRecapModal }))
+);
 
 interface OperatorConsoleProps {
   settings: EventSettings;
@@ -80,6 +85,7 @@ interface OperatorConsoleProps {
   viewerConnected: boolean;
   onToggleViewerPreview: () => void;
   onOpenViewerWindow: () => void;
+  onOpenHelp: () => void;
 }
 
 export function OperatorConsole({
@@ -125,6 +131,7 @@ export function OperatorConsole({
   viewerConnected,
   onToggleViewerPreview,
   onOpenViewerWindow,
+  onOpenHelp,
 }: OperatorConsoleProps) {
   const monitorContainerRef = useRef<HTMLDivElement | null>(null);
   const [previewScale, setPreviewScale] = useState(0.5);
@@ -206,16 +213,20 @@ export function OperatorConsole({
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
       {/* Winner Recap Modal for Operator */}
-      <WinnerRecapModal
-        isOpen={isRecapOpen}
-        filterPrizeId={recapFilterPrizeId}
-        onChangeFilterPrizeId={onChangeRecapFilter}
-        onClose={onToggleRecap}
-        history={history}
-        prizes={prizes}
-        showForfeited={settings.showForfeitedInViewer}
-        isViewerMode={false}
-      />
+      {isRecapOpen && (
+        <Suspense fallback={null}>
+          <WinnerRecapModal
+            isOpen={isRecapOpen}
+            filterPrizeId={recapFilterPrizeId}
+            onChangeFilterPrizeId={onChangeRecapFilter}
+            onClose={onToggleRecap}
+            history={history}
+            prizes={prizes}
+            showForfeited={settings.showForfeitedInViewer}
+            isViewerMode={false}
+          />
+        </Suspense>
+      )}
 
       {/* FIXED TOP OPERATOR HEADER */}
       <header
@@ -393,6 +404,17 @@ export function OperatorConsole({
             ) : (
               <Volume2 className="h-4 w-4" style={{ color: 'var(--ld-accent)' }} />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenHelp}
+            className="flex items-center gap-1.5 rounded-xl border border-white/20 px-2.5 py-1.5 text-xs font-semibold hover:bg-white/10 transition cursor-pointer"
+            style={{ backgroundColor: 'var(--ld-card-bg)' }}
+            title="Panduan & Informasi Aplikasi (?)"
+          >
+            <HelpCircle className="h-4 w-4" style={{ color: 'var(--ld-accent)' }} />
+            <span className="hidden md:inline">Panduan</span>
           </button>
 
           <button
@@ -617,23 +639,12 @@ export function OperatorConsole({
               </div>
 
               {/* Count */}
-              <div className="flex items-center gap-0.5 rounded-xl bg-black/35 p-1">
-                <span className="px-1.5 text-[11px] text-white/65">Tarik:</span>
-                {([1, 3, 5, 10] as DrawCount[]).map((cnt) => (
-                  <button
-                    key={cnt}
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => onChangeDrawCount(cnt)}
-                    className={`rounded-lg px-2 py-1.5 text-xs font-bold transition cursor-pointer disabled:opacity-50 ${
-                      drawCount === cnt ? 'bg-white/20' : 'text-white/70 hover:text-white'
-                    }`}
-                    style={drawCount === cnt ? { color: 'var(--ld-accent-bright)' } : undefined}
-                  >
-                    {cnt}
-                  </button>
-                ))}
-              </div>
+              <DrawCountSelector
+                value={drawCount}
+                disabled={isBusy}
+                onChange={onChangeDrawCount}
+                compact={true}
+              />
 
               {/* 3-2-1 Toggle */}
               <button

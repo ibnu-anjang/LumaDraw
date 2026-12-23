@@ -23,18 +23,20 @@
 - **Duplicate Display Mode (`V`)**: Tekan `V` untuk menyembunyikan seluruh tombol operator pada 1 layar yang sama.
 - **Zero-Scroll Fit-to-Screen**: Layar Viewer dikunci ke `h-screen w-screen overflow-hidden` dengan **Auto-Fit Grid** & ukuran font dinamis (`clamp()`) untuk 1 hingga 10+ pemenang sekaligus.
 - **Custom Branding & Crop 16:9**: Upload **Logo Acara**, pilih **Judul Teks** atau **Gambar Judul / Banner**, atur styling frame (`Tanpa Border`, `Border Emas`, `Card Kaca`, `Latar Putih`), posisi watermark *"Powered by LumaDraw"*, serta crop & resize gambar langsung di browser (`react-easy-crop`) dengan preview dan rasio `16:9` yang konsisten dengan frame layar panggung.
-- **4 Preset Tema + Custom Color Picker**: *Emerald Gold*, *Royal Navy Gold*, *Velvet Burgundy*, *Obsidian Silver*, atau atur bebas warna latar, aksen, dan segmen roda undian.
+- **5 Preset Tema + Custom Color Picker**: *Emerald Gold*, *Royal Navy Gold*, *Velvet Burgundy*, *Obsidian Silver*, dan *Pondok Indah Golf* (Putih & Orange cerah kontras tinggi), atau atur bebas warna latar, aksen, dan segmen roda undian.
 
 ### 2. Mekanik Undian & Kontrol Operator
 - **2 Mode Undian**:
   - **Rolling Slot Drum**: Guliran fisik vertikal mulus 60fps dengan garis bidik tengah.
   - **Spinning Wheel**: Roda putar HTML5 Canvas dengan pengaturan diameter (*Sedang*, *Besar*, *Penuh / Maks*), jarum penunjuk akurat, LED marquee, *live pointer ticker*, dan transisi halus yang menyembunyikan roda saat kartu pemenang tampil penuh.
-- **Kontrol Alur Pemenang**:
+- **Kontrol Alur Pemenang & Jumlah Fleksibel**:
+  - **Pemenang Pilihan per Hadiah & Jumlah Tarikan Bebas (`1, 2, 3, 5, 10` atau `Pilihan 1–50`)**: Mendukung penetapan antrean pemenang pilihan pada hadiah tertentu dan jumlah tarikan kustom.
   - **Stay on Active Prize**: Tetap berada di hadiah aktif setelah kocokan selesai agar MC/operator dapat memverifikasi kehadiran pemenang.
   - **Hanguskan & Undi Ulang** / **Hanguskan per Pemenang**: Mengembalikan kuota hadiah dan mencatat status `Hangus` di riwayat audit.
   - **Kocok Lagi (`R`)**: Mengocok otomatis jumlah slot pengganti yang masih kurang.
   - **Tampilkan Semua Pemenang (`A`)**: Menampilkan hanya pemenang pengganti saat kocok ulang, lalu menggabungkan seluruh pemenang sah hadiah tersebut di panggung & layar Viewer dengan 1 klik.
   - **Recap Pemenang (`W`)**: Overlay rekap seluruh pemenang (bisa difilter per hadiah) di panggung & layar Viewer.
+  - **Backup & Restore (`.json`) + Panduan (`?`)**: Ekspor/impor cadangan data acara penuh antar perangkat serta modal panduan pemakaian cepat.
   - **Zoom In / Zoom Out (`+` / `-`)**: Penyesuaian ukuran nama pemenang per hadiah, tersimpan otomatis di `localStorage`.
 - **Manajemen Peserta & Keamanan Data**:
   - **Multi-Pool Peserta**: Pool default *Semua Peserta* aktif otomatis; buat grup khusus (*VIP*, *Member*) bila diperlukan.
@@ -57,6 +59,7 @@
 | `H` | Buka / tutup panel **Riwayat** |
 | `V` | Toggle **Mode Penonton** di layar yang sama |
 | `F` / `F11` | Masuk / keluar mode **Fullscreen** |
+| `?` | Buka / tutup modal **Panduan & Info Aplikasi** |
 
 ---
 
@@ -67,10 +70,11 @@ npm install
 npm run dev
 ```
 
-Pemeriksaan typecheck dan production build:
+Pemeriksaan typecheck, unit test, dan production build:
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 ```
 

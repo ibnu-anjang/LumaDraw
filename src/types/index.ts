@@ -19,6 +19,7 @@ export interface Prize {
   imageUrl?: string;
   poolId?: string;
   winnerZoomScale?: number;
+  presetWinnerIds?: string[];
 }
 
 export type DrawStatus = 'Sah' | 'Hangus';
@@ -37,12 +38,13 @@ export interface DrawRecord {
 
 export type DrawMode = 'slot' | 'wheel';
 export type DrawDuration = 2500 | 4500 | 7500;
-export type DrawCount = 1 | 3 | 5 | 10;
+export type DrawCount = number;
 export type ThemePresetId =
   | 'emerald-gold'
   | 'royal-navy'
   | 'velvet-burgundy'
-  | 'obsidian-silver';
+  | 'obsidian-silver'
+  | 'pondok-indah-golf';
 export type WatermarkPosition = 'bottom-right' | 'bottom-left' | 'header-side';
 export type WatermarkSize = 'sm' | 'md';
 export type TitleMode = 'text' | 'image';

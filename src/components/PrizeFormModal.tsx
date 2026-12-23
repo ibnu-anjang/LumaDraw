@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Gift, Image as ImageIcon, RefreshCw, Sparkles, Trash2, Users, X } from 'lucide-react';
+import { Check, Gift, Image as ImageIcon, Plus, RefreshCw, Sparkles, Target, Trash2, Users, X } from 'lucide-react';
 import { Participant, ParticipantPool, Prize } from '../types';
 
 const CATEGORY_QUICK_TAGS = [
@@ -29,6 +29,7 @@ interface PrizeFormModalProps {
   draftImageUrl: string;
   onDraftImageChange: (url: string) => void;
   onRequestCropPhoto: (file: File) => void;
+  onEnsureParticipant: (name: string, info: string, poolId: string) => string;
   onClose: () => void;
   onSave: (data: {
     name: string;
@@ -36,6 +37,7 @@ interface PrizeFormModalProps {
     totalQuota: number;
     poolId: string;
     imageUrl?: string;
+    presetWinnerIds?: string[];
   }) => void;
 }
 
@@ -48,6 +50,7 @@ export function PrizeFormModal({
   draftImageUrl,
   onDraftImageChange,
   onRequestCropPhoto,
+  onEnsureParticipant,
   onClose,
   onSave,
 }: PrizeFormModalProps) {
@@ -56,6 +59,10 @@ export function PrizeFormModal({
   const [totalQuota, setTotalQuota] = useState(1);
   const [poolId, setPoolId] = useState(defaultPoolId);
   const [useCustomPool, setUseCustomPool] = useState(false);
+  const [presetWinnerIds, setPresetWinnerIds] = useState<string[]>([]);
+  const [presetNameInput, setPresetNameInput] = useState('');
+  const [presetInfoInput, setPresetInfoInput] = useState('');
+  const [presetSearch, setPresetSearch] = useState('');
   const [previewFit, setPreviewFit] = useState<'cover' | 'contain'>('cover');
 
   useEffect(() => {
@@ -71,13 +78,18 @@ export function PrizeFormModal({
       const pid = editingPrize.poolId || defaultPoolId;
       setPoolId(pid);
       setUseCustomPool(pid !== defaultPoolId);
+      setPresetWinnerIds(editingPrize.presetWinnerIds || []);
     } else {
       setName('');
       setCategory('');
       setTotalQuota(1);
       setPoolId(defaultPoolId);
       setUseCustomPool(false);
+      setPresetWinnerIds([]);
     }
+    setPresetNameInput('');
+    setPresetInfoInput('');
+    setPresetSearch('');
   }, [isOpen, editingPrize, defaultPoolId]);
 
   useEffect(() => {
@@ -103,6 +115,37 @@ export function PrizeFormModal({
   const defaultPool = pools.find((p) => p.id === defaultPoolId) || pools[0];
   const effectivePoolId = useCustomPool && pools.length > 1 ? poolId : defaultPoolId;
 
+  const poolParticipants = participants.filter(
+    (p) => (p.poolId || defaultPoolId) === effectivePoolId
+  );
+
+  const participantMap = new Map(participants.map((p) => [p.id, p]));
+  const presetSet = new Set(presetWinnerIds);
+  const availablePresetCandidates = poolParticipants.filter((p) => {
+    if (presetSet.has(p.id)) return false;
+    const q = presetSearch.trim().toLowerCase();
+    if (!q) return true;
+    return p.name.toLowerCase().includes(q) || p.info.toLowerCase().includes(q);
+  });
+
+  const handleAddTypedPresetWinner = () => {
+    const cleanName = presetNameInput.trim();
+    if (!cleanName) return;
+    const id = onEnsureParticipant(cleanName, presetInfoInput.trim(), effectivePoolId);
+    setPresetWinnerIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setPresetNameInput('');
+    setPresetInfoInput('');
+  };
+
+  const handleSelectExistingPreset = (id: string) => {
+    if (!id) return;
+    setPresetWinnerIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
+
+  const handleRemovePreset = (id: string) => {
+    setPresetWinnerIds((prev) => prev.filter((item) => item !== id));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
@@ -112,6 +155,7 @@ export function PrizeFormModal({
       totalQuota: Math.max(1, Math.floor(totalQuota || 1)),
       poolId: effectivePoolId,
       imageUrl: draftImageUrl || undefined,
+      presetWinnerIds: presetWinnerIds.length > 0 ? presetWinnerIds : undefined,
     });
   };
 
@@ -400,6 +444,143 @@ export function PrizeFormModal({
                 ))}
               </select>
             )}
+          </div>
+
+          {/* Pemenang Pilihan / Titipan per Hadiah (Opsional, rahasia di operator) */}
+          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold">
+                <Target className="h-4 w-4" style={{ color: 'var(--ld-accent)' }} />
+                <span>
+                  Pemenang Pilihan / Titipan{' '}
+                  <span className="font-normal opacity-60">(Opsional — urutan sesuai antrean)</span>
+                </span>
+              </div>
+              {presetWinnerIds.length > 0 && (
+                <span
+                  className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                  style={{
+                    backgroundColor: 'var(--ld-accent-soft)',
+                    color: 'var(--ld-accent-bright)',
+                  }}
+                >
+                  {presetWinnerIds.length} terpilih
+                </span>
+              )}
+            </div>
+
+            {presetWinnerIds.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {presetWinnerIds.map((pid, idx) => {
+                  const person = participantMap.get(pid);
+                  return (
+                    <span
+                      key={pid}
+                      className="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold"
+                      style={{
+                        backgroundColor: 'var(--ld-card-bg)',
+                        borderColor: 'var(--ld-card-border)',
+                        color: 'var(--ld-accent-bright)',
+                      }}
+                    >
+                      <span className="font-mono text-[10px] opacity-70">#{idx + 1}</span>
+                      <span>{person ? person.name : 'Peserta terhapus'}</span>
+                      {person?.info && (
+                        <span className="max-w-[100px] truncate opacity-60">({person.info})</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePreset(pid)}
+                        className="rounded p-0.5 text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                        title="Hapus dari daftar pilihan"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Quick Type Name Directly */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+              <input
+                type="text"
+                value={presetNameInput}
+                onChange={(e) => setPresetNameInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddTypedPresetWinner();
+                  }
+                }}
+                placeholder="Ketik langsung nama pemenang..."
+                className="sm:col-span-5 rounded-xl border border-white/15 px-3 py-1.5 text-xs outline-none"
+                style={{ backgroundColor: 'var(--ld-input-bg)' }}
+              />
+              <input
+                type="text"
+                value={presetInfoInput}
+                onChange={(e) => setPresetInfoInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddTypedPresetWinner();
+                  }
+                }}
+                placeholder="Info / Flight (opsional)"
+                className="sm:col-span-4 rounded-xl border border-white/15 px-3 py-1.5 text-xs outline-none"
+                style={{ backgroundColor: 'var(--ld-input-bg)' }}
+              />
+              <button
+                type="button"
+                onClick={handleAddTypedPresetWinner}
+                disabled={!presetNameInput.trim()}
+                className="sm:col-span-3 inline-flex items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition hover:brightness-110 disabled:opacity-40 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--ld-accent-soft)',
+                  borderColor: 'var(--ld-card-border)',
+                  color: 'var(--ld-accent-bright)',
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Tambah</span>
+              </button>
+            </div>
+
+            {/* Or Pick Existing Participant */}
+            {poolParticipants.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <input
+                  type="text"
+                  value={presetSearch}
+                  onChange={(e) => setPresetSearch(e.target.value)}
+                  placeholder="Cari peserta yang sudah ada..."
+                  className="w-44 rounded-xl border border-white/15 px-2.5 py-1.5 text-[11px] outline-none"
+                  style={{ backgroundColor: 'var(--ld-input-bg)' }}
+                />
+                <select
+                  value=""
+                  onChange={(e) => handleSelectExistingPreset(e.target.value)}
+                  className="flex-1 min-w-[180px] rounded-xl border border-white/15 px-2.5 py-1.5 text-[11px] font-semibold outline-none cursor-pointer"
+                  style={{ backgroundColor: 'var(--ld-input-bg)' }}
+                >
+                  <option value="" className="bg-slate-950 text-white">
+                    -- Atau pilih dari daftar peserta ({availablePresetCandidates.length}) --
+                  </option>
+                  {availablePresetCandidates.map((p) => (
+                    <option key={p.id} value={p.id} className="bg-slate-950 text-white">
+                      {p.name}
+                      {p.info ? ` (${p.info})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <p className="text-[10px] leading-relaxed opacity-65">
+              Nama di atas otomatis dimenangkan lewat animasi normal (tidak tampil sebagai titipan di layar penonton). Jika nama belum ada di daftar peserta, sistem otomatis menambahkannya ke pool hadiah ini.
+            </p>
           </div>
 
           {/* Modal Footer Actions */}

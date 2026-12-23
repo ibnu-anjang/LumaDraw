@@ -31,6 +31,12 @@ trap on_error ERR
 
 BEFORE_REV="$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")"
 
+if ! git ls-remote --exit-code origin HEAD >/dev/null 2>&1; then
+  echo "[Error] Tidak dapat terhubung ke remote Git (mode offline). Update dibatalkan agar container tetap aman."
+  notify_update "critical" "Update LumaDraw Offline" "Koneksi Git tidak tersedia; jalankan ulang saat online."
+  exit 1
+fi
+
 echo ">> Mengambil update terbaru dari Git..."
 git pull --ff-only
 

@@ -4,6 +4,7 @@ import {
   ArrowUp,
   Check,
   CheckCircle2,
+  Download,
   FolderPlus,
   Gift,
   GripVertical,
@@ -23,15 +24,18 @@ import {
 import { ENABLE_DUMMY_DATA_TOOLS } from '../data/sampleData';
 import {
   CustomThemeColors,
+  DrawRecord,
   EventSettings,
   LogoFrameStyle,
   Participant,
   ParticipantPool,
+  PersistedState,
   Prize,
   WatermarkPosition,
   WatermarkSize,
   WheelSizePreset,
 } from '../types';
+import { exportStateBackupJson, parseStateBackupJson } from '../utils/storage';
 import { getThemePreset, THEME_LIST } from '../utils/themes';
 import { ConfirmModal } from './ConfirmModal';
 import { CropTargetKind, ImageCropModal } from './ImageCropModal';
@@ -55,7 +59,7 @@ interface SettingsDrawerProps {
   onAddPrize: (prize: Omit<Prize, 'id'>) => void;
   onUpdatePrize: (
     id: string,
-    patch: Partial<Pick<Prize, 'category' | 'name' | 'poolId'>>
+    patch: Partial<Pick<Prize, 'category' | 'name' | 'poolId' | 'presetWinnerIds'>>
   ) => void;
   onUpdatePrizeQuota: (id: string, totalQuota: number) => void;
   onUpdatePrizeImage: (id: string, imageUrl?: string) => void;
@@ -64,7 +68,10 @@ interface SettingsDrawerProps {
   onRefillPrizeQuota: (id: string) => void;
   onDeletePrize: (id: string) => void;
   settings: EventSettings;
+  history: DrawRecord[];
+  activePrizeId: string;
   onUpdateSettings: (patch: Partial<EventSettings>) => void;
+  onRestoreBackup: (state: PersistedState) => void;
   onResetEmpty: () => void;
   onSendDummyData: () => void;
 }
@@ -94,7 +101,10 @@ export function SettingsDrawer({
   onRefillPrizeQuota,
   onDeletePrize,
   settings,
+  history,
+  activePrizeId,
   onUpdateSettings,
+  onRestoreBackup,
   onResetEmpty,
   onSendDummyData,
 }: SettingsDrawerProps) {
@@ -239,18 +249,43 @@ export function SettingsDrawer({
     setIsPrizeModalOpen(true);
   };
 
+  const handleEnsurePresetParticipant = (
+    rawName: string,
+    rawInfo: string,
+    targetPoolId: string
+  ): string => {
+    const clean = rawName.trim();
+    const existing = participants.find(
+      (p) =>
+        (p.poolId || defaultPoolId) === targetPoolId &&
+        p.name.trim().toLowerCase() === clean.toLowerCase()
+    );
+    if (existing) return existing.id;
+
+    const created: Participant = {
+      id: `p-preset-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: clean,
+      info: rawInfo.trim(),
+      poolId: targetPoolId,
+    };
+    onAddParticipants([created]);
+    return created.id;
+  };
+
   const handlePrizeModalSave = (data: {
     name: string;
     category: string;
     totalQuota: number;
     poolId: string;
     imageUrl?: string;
+    presetWinnerIds?: string[];
   }) => {
     if (editingPrizeTarget) {
       onUpdatePrize(editingPrizeTarget.id, {
         name: data.name,
         category: data.category,
         poolId: data.poolId,
+        presetWinnerIds: data.presetWinnerIds,
       });
       if (data.totalQuota !== editingPrizeTarget.totalQuota) {
         onUpdatePrizeQuota(editingPrizeTarget.id, data.totalQuota);
@@ -265,6 +300,7 @@ export function SettingsDrawer({
         remainingQuota: data.totalQuota,
         poolId: data.poolId,
         imageUrl: data.imageUrl,
+        presetWinnerIds: data.presetWinnerIds,
       });
       showToast(`Hadiah "${data.name}" ditambahkan.`);
     }
@@ -774,11 +810,14 @@ export function SettingsDrawer({
                         }
                         className="flex items-center gap-3 rounded-2xl border p-2.5 text-left transition cursor-pointer"
                         style={{
-                          backgroundColor: selected ? 'var(--ld-accent-soft)' : 'rgba(0,0,0,0.25)',
-                          borderColor: selected ? preset.accentHex : 'rgba(255,255,255,0.12)',
+                          backgroundColor: selected ? 'var(--ld-accent-soft)' : 'var(--ld-card-bg)',
+                          borderColor: selected ? preset.accentHex : 'var(--ld-card-border)',
                         }}
                       >
-                        <div className="flex h-9 w-9 shrink-0 overflow-hidden rounded-xl border border-white/25">
+                        <div
+                          className="flex h-9 w-9 shrink-0 overflow-hidden rounded-xl border"
+                          style={{ borderColor: 'var(--ld-card-border)' }}
+                        >
                           <div
                             className="h-full w-1/2"
                             style={{ backgroundColor: preset.swatchPrimary }}
@@ -1068,6 +1107,83 @@ export function SettingsDrawer({
                     style={{ accentColor: 'var(--ld-accent)' }}
                   />
                 </label>
+              </div>
+
+              {/* Backup & Restore State (.json) */}
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-4 space-y-3">
+                <div
+                  className="text-xs font-bold tracking-wider uppercase"
+                  style={{ color: 'var(--ld-accent)' }}
+                >
+                  Backup &amp; Restore Data Acara (.json)
+                </div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--ld-text-muted)' }}>
+                  Simpan seluruh peserta, hadiah, riwayat, logo, dan tema ke file <code>.json</code> untuk cadangan aman atau dipindahkan ke laptop lain.
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const json = exportStateBackupJson({
+                        pools,
+                        participants,
+                        prizes,
+                        history,
+                        settings,
+                        activePrizeId,
+                      });
+                      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      const stamp = new Date().toISOString().slice(0, 10);
+                      a.href = url;
+                      a.download = `lumadraw-backup-${stamp}.json`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                      showToast('File backup .json berhasil diunduh.');
+                    }}
+                    className="flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition hover:brightness-110 cursor-pointer"
+                    style={{
+                      borderColor: 'var(--ld-card-border)',
+                      backgroundColor: 'var(--ld-accent-soft)',
+                      color: 'var(--ld-accent-bright)',
+                    }}
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Export Backup (.json)</span>
+                  </button>
+
+                  <label
+                    className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold hover:bg-white/10 transition cursor-pointer"
+                  >
+                    <Upload className="h-4 w-4" style={{ color: 'var(--ld-accent)' }} />
+                    <span>Import / Restore (.json)</span>
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        const text = await file.text();
+                        const parsed = parseStateBackupJson(text);
+                        if (!parsed) {
+                          showToast('File backup tidak valid atau rusak.');
+                          return;
+                        }
+                        onRestoreBackup(parsed);
+                        setSelectedPoolId(parsed.pools[0]?.id || defaultPoolId);
+                        setSelectedParticipantIds([]);
+                        showToast(
+                          `Backup dipulihkan (${parsed.participants.length} peserta, ${parsed.prizes.length} hadiah).`
+                        );
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
               </div>
 
               {/* Reset & Data Contoh (Demo) */}
@@ -1785,6 +1901,19 @@ export function SettingsDrawer({
                                   </span>
                                 </span>
                               )}
+                              {prize.presetWinnerIds && prize.presetWinnerIds.length > 0 && (
+                                <span
+                                  className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                                  style={{
+                                    borderColor: 'var(--ld-card-border)',
+                                    backgroundColor: 'var(--ld-accent-soft)',
+                                    color: 'var(--ld-accent-bright)',
+                                  }}
+                                  title="Memiliki daftar pemenang pilihan untuk hadiah ini"
+                                >
+                                  <span>Pilihan: {prize.presetWinnerIds.length}</span>
+                                </span>
+                              )}
                             </div>
                             <h4 className="mt-1 truncate text-sm font-bold text-white">
                               {prize.name}
@@ -1915,6 +2044,7 @@ export function SettingsDrawer({
         draftImageUrl={prizeDraftImageUrl}
         onDraftImageChange={setPrizeDraftImageUrl}
         onRequestCropPhoto={(file) => openCropForFile(file, 'prize')}
+        onEnsureParticipant={handleEnsurePresetParticipant}
         onClose={() => {
           setIsPrizeModalOpen(false);
           setEditingPrizeTarget(null);

@@ -24,6 +24,9 @@
     --ld-glow: rgba(212, 175, 55, 0.34);
     --ld-glow-intense: rgba(243, 229, 171, 0.52);
     --ld-backdrop-tint: 4, 27, 17;
+    --ld-title-from: #FFFFFF;
+    --ld-title-mid: var(--ld-accent-bright);
+    --ld-title-to: var(--ld-accent);
   }
 
   body {
@@ -47,9 +50,53 @@
 
 /* Theme-reactive metallic gradient text */
 .text-champagne {
-  background: linear-gradient(135deg, #FFFFFF 0%, var(--ld-accent-bright) 45%, var(--ld-accent) 85%, var(--ld-accent-bright) 100%);
+  background: linear-gradient(135deg, var(--ld-title-from, #FFFFFF) 0%, var(--ld-title-mid, var(--ld-accent-bright)) 48%, var(--ld-title-to, var(--ld-accent)) 92%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+/* Light theme surface & ink overrides (e.g. Pondok Indah Golf White & Orange) */
+[data-theme-tone="light"] .text-white,
+[data-theme-tone="light"] .text-white\/90,
+[data-theme-tone="light"] .text-white\/85,
+[data-theme-tone="light"] .text-white\/80,
+[data-theme-tone="light"] .text-white\/75,
+[data-theme-tone="light"] .text-white\/70 {
+  color: #1C1917;
+}
+[data-theme-tone="light"] .text-white\/65,
+[data-theme-tone="light"] .text-white\/60,
+[data-theme-tone="light"] .text-white\/55,
+[data-theme-tone="light"] .text-white\/50 {
+  color: #57534E;
+}
+[data-theme-tone="light"] .bg-black\/20,
+[data-theme-tone="light"] .bg-black\/25,
+[data-theme-tone="light"] .bg-black\/30,
+[data-theme-tone="light"] .bg-black\/35,
+[data-theme-tone="light"] .bg-black\/40 {
+  background-color: rgba(234, 88, 12, 0.08);
+}
+[data-theme-tone="light"] .border-white\/10,
+[data-theme-tone="light"] .border-white\/15,
+[data-theme-tone="light"] .border-white\/20,
+[data-theme-tone="light"] .border-white\/25 {
+  border-color: rgba(234, 88, 12, 0.24);
+}
+[data-theme-tone="light"] .bg-white\/5,
+[data-theme-tone="light"] .bg-white\/10 {
+  background-color: rgba(234, 88, 12, 0.07);
+}
+[data-theme-tone="light"] .bg-white\/20 {
+  background-color: rgba(234, 88, 12, 0.18);
+}
+[data-theme-tone="light"] .text-emerald-200,
+[data-theme-tone="light"] .text-emerald-300 {
+  color: #15803D;
+}
+[data-theme-tone="light"] .text-rose-200,
+[data-theme-tone="light"] .text-rose-300 {
+  color: #BE123C;
 }
 
 .glow-gold {

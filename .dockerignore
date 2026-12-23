@@ -5,6 +5,7 @@ dist
 *.log
 .DS_Store
 scripts
+tests
 *.bat
 LumaDraw.sh
 LumaDrawLauncher*.exe

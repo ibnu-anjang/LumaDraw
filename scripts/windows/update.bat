@@ -20,6 +20,14 @@ set "PORT=%PORT: =%"
 set "BEFORE_REV=unknown"
 for /f "usebackq delims=" %%R in (`git rev-parse --short HEAD 2^>nul`) do set "BEFORE_REV=%%R"
 
+git ls-remote --exit-code origin HEAD >nul 2>&1
+if errorlevel 1 (
+  echo [GAGAL] Tidak dapat menjangkau GitHub ^(sedang offline^). Update dibatalkan dengan aman.
+  call :notify_win "Error" "Update LumaDraw Offline" "Koneksi Git tidak tersedia; coba lagi saat online."
+  if "%NO_PAUSE%"=="0" pause
+  exit /b 1
+)
+
 echo ^>^> Mengambil update terbaru dari Git...
 git pull --ff-only
 if errorlevel 1 (

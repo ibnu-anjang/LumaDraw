@@ -8,6 +8,7 @@ import {
   Disc,
   ExternalLink,
   Eye,
+  HelpCircle,
   History,
   ListChecks,
   Lock,
@@ -40,6 +41,7 @@ import {
 } from '../types';
 import { soundEngine } from '../utils/audio';
 import { getThemePreset } from '../utils/themes';
+import { DrawCountSelector } from './DrawCountSelector';
 import { PrizeShowcaseCard } from './PrizeShowcaseCard';
 import { SlotDrum, SlotSpinRequest } from './SlotDrum';
 import { SpinWheel, WheelSpinRequest } from './SpinWheel';
@@ -91,6 +93,7 @@ interface StageDisplayProps {
   viewerConnected?: boolean;
   onToggleViewerPreview?: () => void;
   onOpenViewerWindow?: () => void;
+  onOpenHelp?: () => void;
 }
 
 export function fireVictoryConfetti(colors: string[]) {
@@ -280,6 +283,7 @@ export function StageDisplay({
   viewerConnected = false,
   onToggleViewerPreview,
   onOpenViewerWindow,
+  onOpenHelp,
 }: StageDisplayProps) {
   const [editingHeader, setEditingHeader] = useState(false);
   const [titleDraft, setTitleDraft] = useState(settings.title);
@@ -831,6 +835,18 @@ export function StageDisplay({
                 )}
               </button>
 
+              {onOpenHelp && !isFullscreen && (
+                <button
+                  type="button"
+                  onClick={onOpenHelp}
+                  className="flex items-center gap-1.5 rounded-xl border border-white/20 px-2.5 py-2 text-xs font-semibold hover:bg-white/10 transition shadow cursor-pointer"
+                  style={{ backgroundColor: 'var(--ld-card-bg)' }}
+                  title="Panduan & Informasi Aplikasi (?)"
+                >
+                  <HelpCircle className="h-4 w-4" style={{ color: 'var(--ld-accent)' }} />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={onToggleFullscreen}
@@ -1358,32 +1374,11 @@ export function StageDisplay({
               </div>
 
               {/* Draw Count Selector */}
-              <div className="flex items-center gap-1 rounded-xl bg-black/35 p-1">
-                <span className="px-1.5 text-[11px] font-semibold text-white/70">Tarik:</span>
-                {([1, 3, 5, 10] as unknown as DrawCount[]).map((cnt) => (
-                  <button
-                    key={cnt}
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => onChangeDrawCount(cnt)}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition cursor-pointer disabled:opacity-50 ${
-                      drawCount === cnt
-                        ? 'bg-white/20 ring-1'
-                        : 'text-white/75 hover:text-white'
-                    }`}
-                    style={
-                      drawCount === cnt
-                        ? {
-                            color: 'var(--ld-accent-bright)',
-                            borderColor: 'var(--ld-accent)',
-                          }
-                        : undefined
-                    }
-                  >
-                    {cnt}
-                  </button>
-                ))}
-              </div>
+              <DrawCountSelector
+                value={drawCount}
+                disabled={isBusy}
+                onChange={onChangeDrawCount}
+              />
 
               {/* Quick 3-2-1 Countdown Toggle */}
               <button

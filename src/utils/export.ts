@@ -1,5 +1,8 @@
-import * as XLSX from 'xlsx';
 import { DrawRecord } from '../types';
+
+async function loadXlsx() {
+  return import('xlsx');
+}
 
 function sanitizeFilename(name: string): string {
   return (
@@ -21,7 +24,8 @@ function buildRows(history: DrawRecord[]) {
   }));
 }
 
-export function exportHistoryToXlsx(history: DrawRecord[], eventTitle: string): void {
+export async function exportHistoryToXlsx(history: DrawRecord[], eventTitle: string): Promise<void> {
+  const XLSX = await loadXlsx();
   const rows = buildRows(history);
   const worksheet = XLSX.utils.json_to_sheet(rows);
   worksheet['!cols'] = [
@@ -39,7 +43,8 @@ export function exportHistoryToXlsx(history: DrawRecord[], eventTitle: string): 
   XLSX.writeFile(workbook, filename);
 }
 
-export function downloadParticipantTemplateXlsx(): void {
+export async function downloadParticipantTemplateXlsx(): Promise<void> {
+  const XLSX = await loadXlsx();
   const sampleRows = [
     { Nama: 'Budi Santoso', Info: 'Flight A • PT Astra International Tbk' },
     { Nama: 'Dewi Lestari', Info: 'Flight B • BCA Prioritas' },
@@ -53,7 +58,8 @@ export function downloadParticipantTemplateXlsx(): void {
   XLSX.writeFile(workbook, 'template-peserta-lumadraw.xlsx');
 }
 
-export function exportHistoryToCsv(history: DrawRecord[], eventTitle: string): void {
+export async function exportHistoryToCsv(history: DrawRecord[], eventTitle: string): Promise<void> {
+  const XLSX = await loadXlsx();
   const rows = buildRows(history);
   const worksheet = XLSX.utils.json_to_sheet(rows);
   const csv = XLSX.utils.sheet_to_csv(worksheet);

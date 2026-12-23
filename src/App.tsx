@@ -1,7 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { HistoryPanel } from './components/HistoryPanel';
-import { OperatorConsole } from './components/OperatorConsole';
-import { SettingsDrawer } from './components/SettingsDrawer';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SlotSpinRequest } from './components/SlotDrum';
 import { WheelSpinRequest } from './components/SpinWheel';
 import { StageDisplay } from './components/StageDisplay';
@@ -25,21 +22,26 @@ import {
   StageWinnerDisplayMode,
 } from './types';
 import { soundEngine } from './utils/audio';
+import { getExcludedParticipantIds, selectDrawWinners } from './utils/draw';
 import { clearStoredState, getInitialState, saveState } from './utils/storage';
 import { createSyncChannel, SyncMessage } from './utils/sync';
-import { getThemeStyle } from './utils/themes';
+import { getThemePreset, getThemeStyle } from './utils/themes';
+
+const OperatorConsole = lazy(() =>
+  import('./components/OperatorConsole').then((m) => ({ default: m.OperatorConsole }))
+);
+const HistoryPanel = lazy(() =>
+  import('./components/HistoryPanel').then((m) => ({ default: m.HistoryPanel }))
+);
+const SettingsDrawer = lazy(() =>
+  import('./components/SettingsDrawer').then((m) => ({ default: m.SettingsDrawer }))
+);
+const HelpModal = lazy(() =>
+  import('./components/HelpModal').then((m) => ({ default: m.HelpModal }))
+);
 
 function formatTimeHHMMSS(date = new Date()): string {
   return date.toTimeString().slice(0, 8);
-}
-
-function pickRandomWinners(pool: Participant[], count: number): Participant[] {
-  const copy = [...pool];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, count);
 }
 
 function formatPrizeDisplayName(prize?: Prize): string {
@@ -74,7 +76,9 @@ export default function App() {
     useState<StageWinnerDisplayMode>('latest');
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
+  const [storageWarning, setStorageWarning] = useState(false);
   const [isRecapOpen, setIsRecapOpen] = useState(false);
   const [recapFilterPrizeId, setRecapFilterPrizeId] = useState<string>('all');
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -86,8 +90,10 @@ export default function App() {
   >({});
 
   const pendingPrizeIdRef = useRef<string>(activePrizeId);
+  const pendingConsumedPresetsRef = useRef<{ prizeId: string; ids: string[] } | null>(null);
   const syncChannelRef = useRef<ReturnType<typeof createSyncChannel> | null>(null);
   const latestSyncPayloadRef = useRef<Parameters<ReturnType<typeof createSyncChannel>['post']>[0] | null>(null);
+  const latestPersistRef = useRef<PersistedState | null>(null);
   const lastViewerPongRef = useRef<number>(0);
   const countdownTimerRef = useRef<number | null>(null);
 
@@ -105,8 +111,29 @@ export default function App() {
       settings,
       activePrizeId,
     };
-    saveState(state);
+    latestPersistRef.current = state;
+
+    const timerId = window.setTimeout(() => {
+      const res = saveState(state);
+      setStorageWarning(Boolean(!res.ok && res.quotaExceeded));
+    }, 250);
+
+    return () => window.clearTimeout(timerId);
   }, [isStandaloneViewer, pools, participants, prizes, history, settings, activePrizeId]);
+
+  useEffect(() => {
+    if (isStandaloneViewer) return;
+    const flushState = () => {
+      if (latestPersistRef.current) {
+        saveState(latestPersistRef.current);
+      }
+    };
+    window.addEventListener('beforeunload', flushState);
+    return () => {
+      window.removeEventListener('beforeunload', flushState);
+      flushState();
+    };
+  }, [isStandaloneViewer]);
 
   // Dual-Screen BroadcastChannel Sync
   useEffect(() => {
@@ -253,36 +280,12 @@ export default function App() {
   }, [participants, activePool]);
 
   const getExcludedIds = useCallback(
-    (records: DrawRecord[]) => {
-      const excluded = new Set<string>();
-      const winCounts: Record<string, number> = {};
-
-      records.forEach((h) => {
-        if (h.status === 'Sah') {
-          winCounts[h.participantId] = (winCounts[h.participantId] || 0) + 1;
-        }
-        if (!settings.allowForfeitedToRedraw && h.status === 'Hangus') {
-          excluded.add(h.participantId);
-        }
-      });
-
-      const maxWins =
-        typeof settings.maxWinsPerParticipant === 'number'
-          ? settings.maxWinsPerParticipant
-          : settings.excludePreviousWinners
-          ? 1
-          : 0;
-
-      if (maxWins > 0) {
-        Object.entries(winCounts).forEach(([pid, count]) => {
-          if (count >= maxWins) {
-            excluded.add(pid);
-          }
-        });
-      }
-
-      return excluded;
-    },
+    (records: DrawRecord[]) =>
+      getExcludedParticipantIds(records, {
+        maxWinsPerParticipant: settings.maxWinsPerParticipant,
+        excludePreviousWinners: settings.excludePreviousWinners,
+        allowForfeitedToRedraw: settings.allowForfeitedToRedraw,
+      }),
     [
       settings.maxWinsPerParticipant,
       settings.excludePreviousWinners,
@@ -327,8 +330,14 @@ export default function App() {
       const actualCount = Math.min(requestedCount, prize.remainingQuota, pool.length);
       if (actualCount <= 0) return;
 
-      const chosen = pickRandomWinners(pool, actualCount);
+      const { winners: chosen, consumedPresetIds } = selectDrawWinners(
+        pool,
+        actualCount,
+        prize.presetWinnerIds
+      );
       pendingPrizeIdRef.current = prize.id;
+      pendingConsumedPresetsRef.current =
+        consumedPresetIds.length > 0 ? { prizeId: prize.id, ids: consumedPresetIds } : null;
       setPendingForfeitReplByPrize((prev) => ({ ...prev, [prize.id]: 0 }));
 
       const launchNow = () => {
@@ -426,12 +435,26 @@ export default function App() {
       setStageWinnerDisplayMode('latest');
 
       if (targetPrize) {
+        const consumedInfo = pendingConsumedPresetsRef.current;
+        const consumedSet =
+          consumedInfo && consumedInfo.prizeId === targetPrize.id
+            ? new Set(consumedInfo.ids)
+            : null;
+        pendingConsumedPresetsRef.current = null;
+
         setPrizes((prev) =>
-          prev.map((p) =>
-            p.id === targetPrize.id
-              ? { ...p, remainingQuota: Math.max(0, p.remainingQuota - winners.length) }
-              : p
-          )
+          prev.map((p) => {
+            if (p.id !== targetPrize.id) return p;
+            const nextPresets =
+              consumedSet && p.presetWinnerIds
+                ? p.presetWinnerIds.filter((pid) => !consumedSet.has(pid))
+                : p.presetWinnerIds;
+            return {
+              ...p,
+              remainingQuota: Math.max(0, p.remainingQuota - winners.length),
+              presetWinnerIds: nextPresets && nextPresets.length > 0 ? nextPresets : undefined,
+            };
+          })
         );
       }
 
@@ -559,18 +582,24 @@ export default function App() {
 
       if (isStandaloneViewer) return;
 
+      if (e.key === '?') {
+        e.preventDefault();
+        setIsHelpOpen((prev) => !prev);
+        return;
+      }
+
       if (e.code === 'Space') {
-        if (!isSettingsOpen && !isRecapOpen) {
+        if (!isSettingsOpen && !isRecapOpen && !isHelpOpen) {
           e.preventDefault();
           startDrawWithPool();
         }
       } else if (e.key === 'r' || e.key === 'R') {
-        if (!isSettingsOpen && !isRecapOpen && kocokLagiCount > 0) {
+        if (!isSettingsOpen && !isRecapOpen && !isHelpOpen && kocokLagiCount > 0) {
           e.preventDefault();
           handleKocokLagi();
         }
       } else if (e.key === 'a' || e.key === 'A') {
-        if (!isSettingsOpen && !isRecapOpen) {
+        if (!isSettingsOpen && !isRecapOpen && !isHelpOpen) {
           e.preventDefault();
           setStageWinnerDisplayMode((prev) => (prev === 'all' ? 'latest' : 'all'));
         }
@@ -594,6 +623,7 @@ export default function App() {
   }, [
     isSettingsOpen,
     isRecapOpen,
+    isHelpOpen,
     isStandaloneViewer,
     kocokLagiCount,
     handleKocokLagi,
@@ -678,7 +708,7 @@ export default function App() {
 
   const handleUpdatePrize = (
     id: string,
-    patch: Partial<Pick<Prize, 'category' | 'name' | 'poolId'>>
+    patch: Partial<Pick<Prize, 'category' | 'name' | 'poolId' | 'presetWinnerIds'>>
   ) => {
     setPrizes((prev) =>
       prev.map((p) => (p.id === id ? { ...p, ...patch } : p))
@@ -782,7 +812,27 @@ export default function App() {
     setPendingForfeitReplByPrize({});
   };
 
+  const handleRestoreBackup = (restored: PersistedState) => {
+    setPools(restored.pools);
+    setParticipants(restored.participants);
+    setPrizes(restored.prizes);
+    setHistory(restored.history);
+    setSettings(restored.settings);
+    setActivePrizeId(restored.activePrizeId);
+    setLastDrawnIds([]);
+    setStageWinnerDisplayMode('latest');
+    setSlotSpinRequest(null);
+    setWheelSpinRequest(null);
+    setIsRecapOpen(false);
+    setRecapFilterPrizeId('all');
+    setPendingForfeitReplByPrize({});
+  };
+
   const effectiveViewerMode = isStandaloneViewer || isViewerPreview;
+  const activeTheme = useMemo(
+    () => getThemePreset(settings.themePreset, settings.customColors),
+    [settings.themePreset, settings.customColors]
+  );
   const themeStyle = useMemo(
     () => getThemeStyle(settings.themePreset, settings.customColors),
     [settings.themePreset, settings.customColors]
@@ -795,9 +845,16 @@ export default function App() {
 
   return (
     <div
-      style={themeStyle}
-      className="bg-ballroom flex h-screen w-screen overflow-hidden text-white transition-colors duration-300"
+      style={{ ...themeStyle, color: 'var(--ld-text-main)' }}
+      data-theme-tone={activeTheme.isLight ? 'light' : 'dark'}
+      className="bg-ballroom flex h-screen w-screen overflow-hidden transition-colors duration-300"
     >
+      {storageWarning && !effectiveViewerMode && (
+        <div className="fixed bottom-4 left-4 z-50 rounded-xl border border-amber-400/70 bg-amber-950/90 px-3.5 py-2 text-xs font-semibold text-amber-100 shadow-xl">
+          Penyimpanan browser hampir penuh — gunakan Backup .json &amp; perkecil ukuran gambar.
+        </div>
+      )}
+
       {effectiveViewerMode ? (
         <StageDisplay
           settings={settings}
@@ -852,100 +909,117 @@ export default function App() {
           viewerConnected={viewerConnected}
           onToggleViewerPreview={() => setIsViewerPreview((prev) => !prev)}
           onOpenViewerWindow={handleOpenViewerWindow}
+          onOpenHelp={() => setIsHelpOpen(true)}
         />
       ) : (
-        <OperatorConsole
-          settings={settings}
-          onUpdateSettings={handleUpdateSettings}
-          prizes={prizes}
-          activePrizeId={activePrizeId}
-          activePoolName={activePool?.name}
-          onSelectPrize={(id) => {
-            setActivePrizeId(id);
-            setLastDrawnIds([]);
-            setStageWinnerDisplayMode('latest');
-          }}
-          onNextPrize={handleNextPrize}
-          hasNextAvailablePrize={Boolean(nextAvailablePrize)}
-          eligibleParticipants={eligibleParticipants}
-          totalPoolParticipants={activePoolParticipants.length}
-          history={history}
-          drawMode={drawMode}
-          onChangeDrawMode={(mode) => {
-            setSlotSpinRequest(null);
-            setWheelSpinRequest(null);
-            setDrawMode(mode);
-          }}
-          drawDuration={drawDuration}
-          onChangeDrawDuration={setDrawDuration}
-          drawCount={drawCount}
-          onChangeDrawCount={setDrawCount}
-          isDrawing={isDrawing}
-          countdownValue={countdownValue}
-          onStartDraw={() => startDrawWithPool()}
-          slotSpinRequest={slotSpinRequest}
-          wheelSpinRequest={wheelSpinRequest}
-          onDrawAnimationComplete={handleDrawAnimationComplete}
-          lastDrawnRecords={lastDrawnRecords}
-          stageWinnerDisplayMode={stageWinnerDisplayMode}
-          onChangeStageWinnerDisplayMode={setStageWinnerDisplayMode}
-          kocokLagiCount={kocokLagiCount}
-          onKocokLagi={handleKocokLagi}
-          onChangeWinnerZoom={handleChangeWinnerZoom}
-          onForfeitAndRedraw={handleForfeitAndRedraw}
-          isFullscreen={isFullscreen}
-          onToggleFullscreen={toggleFullscreen}
-          onToggleSettings={() => setIsSettingsOpen((prev) => !prev)}
-          onToggleHistory={() => setIsHistoryOpen((prev) => !prev)}
-          isHistoryOpen={isHistoryOpen}
-          isRecapOpen={isRecapOpen}
-          recapFilterPrizeId={recapFilterPrizeId}
-          onToggleRecap={() => setIsRecapOpen((prev) => !prev)}
-          onChangeRecapFilter={setRecapFilterPrizeId}
-          viewerConnected={viewerConnected}
-          onToggleViewerPreview={() => setIsViewerPreview((prev) => !prev)}
-          onOpenViewerWindow={handleOpenViewerWindow}
-        />
+        <Suspense fallback={null}>
+          <OperatorConsole
+            settings={settings}
+            onUpdateSettings={handleUpdateSettings}
+            prizes={prizes}
+            activePrizeId={activePrizeId}
+            activePoolName={activePool?.name}
+            onSelectPrize={(id) => {
+              setActivePrizeId(id);
+              setLastDrawnIds([]);
+              setStageWinnerDisplayMode('latest');
+            }}
+            onNextPrize={handleNextPrize}
+            hasNextAvailablePrize={Boolean(nextAvailablePrize)}
+            eligibleParticipants={eligibleParticipants}
+            totalPoolParticipants={activePoolParticipants.length}
+            history={history}
+            drawMode={drawMode}
+            onChangeDrawMode={(mode) => {
+              setSlotSpinRequest(null);
+              setWheelSpinRequest(null);
+              setDrawMode(mode);
+            }}
+            drawDuration={drawDuration}
+            onChangeDrawDuration={setDrawDuration}
+            drawCount={drawCount}
+            onChangeDrawCount={setDrawCount}
+            isDrawing={isDrawing}
+            countdownValue={countdownValue}
+            onStartDraw={() => startDrawWithPool()}
+            slotSpinRequest={slotSpinRequest}
+            wheelSpinRequest={wheelSpinRequest}
+            onDrawAnimationComplete={handleDrawAnimationComplete}
+            lastDrawnRecords={lastDrawnRecords}
+            stageWinnerDisplayMode={stageWinnerDisplayMode}
+            onChangeStageWinnerDisplayMode={setStageWinnerDisplayMode}
+            kocokLagiCount={kocokLagiCount}
+            onKocokLagi={handleKocokLagi}
+            onChangeWinnerZoom={handleChangeWinnerZoom}
+            onForfeitAndRedraw={handleForfeitAndRedraw}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={toggleFullscreen}
+            onToggleSettings={() => setIsSettingsOpen((prev) => !prev)}
+            onToggleHistory={() => setIsHistoryOpen((prev) => !prev)}
+            isHistoryOpen={isHistoryOpen}
+            isRecapOpen={isRecapOpen}
+            recapFilterPrizeId={recapFilterPrizeId}
+            onToggleRecap={() => setIsRecapOpen((prev) => !prev)}
+            onChangeRecapFilter={setRecapFilterPrizeId}
+            viewerConnected={viewerConnected}
+            onToggleViewerPreview={() => setIsViewerPreview((prev) => !prev)}
+            onOpenViewerWindow={handleOpenViewerWindow}
+            onOpenHelp={() => setIsHelpOpen(true)}
+          />
+        </Suspense>
       )}
 
-      {!isFullscreen && !effectiveViewerMode && (
-        <HistoryPanel
-          isOpen={isHistoryOpen}
-          onClose={() => setIsHistoryOpen(false)}
-          history={history}
-          eventTitle={settings.title}
-          onForfeitRecord={(recordId) => handleForfeitAndRedraw([recordId])}
-        />
+      {!isFullscreen && !effectiveViewerMode && isHistoryOpen && (
+        <Suspense fallback={null}>
+          <HistoryPanel
+            isOpen={isHistoryOpen}
+            onClose={() => setIsHistoryOpen(false)}
+            history={history}
+            eventTitle={settings.title}
+            onForfeitRecord={(recordId) => handleForfeitAndRedraw([recordId])}
+          />
+        </Suspense>
       )}
 
-      {!isStandaloneViewer && (
-        <SettingsDrawer
-          isOpen={isSettingsOpen}
-          onClose={() => setIsSettingsOpen(false)}
-          pools={pools}
-          onCreatePool={handleCreatePool}
-          onRenamePool={handleRenamePool}
-          onDeletePool={handleDeletePool}
-          participants={participants}
-          onAddParticipants={handleAddParticipants}
-          onUpdateParticipant={handleUpdateParticipant}
-          onDeleteParticipant={handleDeleteParticipant}
-          onDeleteParticipantsBulk={handleDeleteParticipantsBulk}
-          onClearPoolParticipants={handleClearPoolParticipants}
-          prizes={prizes}
-          onAddPrize={handleAddPrize}
-          onUpdatePrize={handleUpdatePrize}
-          onUpdatePrizeQuota={handleUpdatePrizeQuota}
-          onUpdatePrizeImage={handleUpdatePrizeImage}
-          onMovePrize={handleMovePrize}
-          onReorderPrizes={handleReorderPrizes}
-          onRefillPrizeQuota={handleRefillPrizeQuota}
-          onDeletePrize={handleDeletePrize}
-          settings={settings}
-          onUpdateSettings={handleUpdateSettings}
-          onResetEmpty={handleEmptyReset}
-          onSendDummyData={handleSendDummyData}
-        />
+      {!isStandaloneViewer && isSettingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsDrawer
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            pools={pools}
+            onCreatePool={handleCreatePool}
+            onRenamePool={handleRenamePool}
+            onDeletePool={handleDeletePool}
+            participants={participants}
+            onAddParticipants={handleAddParticipants}
+            onUpdateParticipant={handleUpdateParticipant}
+            onDeleteParticipant={handleDeleteParticipant}
+            onDeleteParticipantsBulk={handleDeleteParticipantsBulk}
+            onClearPoolParticipants={handleClearPoolParticipants}
+            prizes={prizes}
+            onAddPrize={handleAddPrize}
+            onUpdatePrize={handleUpdatePrize}
+            onUpdatePrizeQuota={handleUpdatePrizeQuota}
+            onUpdatePrizeImage={handleUpdatePrizeImage}
+            onMovePrize={handleMovePrize}
+            onReorderPrizes={handleReorderPrizes}
+            onRefillPrizeQuota={handleRefillPrizeQuota}
+            onDeletePrize={handleDeletePrize}
+            settings={settings}
+            history={history}
+            activePrizeId={activePrizeId}
+            onUpdateSettings={handleUpdateSettings}
+            onRestoreBackup={handleRestoreBackup}
+            onResetEmpty={handleEmptyReset}
+            onSendDummyData={handleSendDummyData}
+          />
+        </Suspense>
+      )}
+
+      {!isStandaloneViewer && isHelpOpen && (
+        <Suspense fallback={null}>
+          <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+        </Suspense>
       )}
     </div>
   );

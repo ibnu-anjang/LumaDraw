@@ -5,8 +5,8 @@ import {
   ENABLE_DUMMY_DATA_TOOLS,
   SAMPLE_PARTICIPANTS,
   SAMPLE_PRIZES,
-} from '../data/sampleData';
-import { PersistedState, ThemePresetId } from '../types';
+} from '../data/sampleData.ts';
+import type { PersistedState, ThemePresetId } from '../types/index.ts';
 
 const STORAGE_KEY = 'lumadraw_state_v1';
 
@@ -15,6 +15,7 @@ const VALID_THEMES: ThemePresetId[] = [
   'royal-navy',
   'velvet-burgundy',
   'obsidian-silver',
+  'pondok-indah-golf',
 ];
 
 export function getInitialState(): PersistedState {
@@ -87,11 +88,76 @@ export function getInitialState(): PersistedState {
   };
 }
 
-export function saveState(state: PersistedState): void {
+export interface SaveStateResult {
+  ok: boolean;
+  quotaExceeded?: boolean;
+}
+
+export function saveState(state: PersistedState): SaveStateResult {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return { ok: true };
+  } catch (err) {
+    const isQuota =
+      err instanceof DOMException &&
+      (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+    return { ok: false, quotaExceeded: isQuota };
+  }
+}
+
+export function exportStateBackupJson(state: PersistedState): string {
+  return JSON.stringify(
+    {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      state,
+    },
+    null,
+    2
+  );
+}
+
+export function parseStateBackupJson(raw: string): PersistedState | null {
+  try {
+    const parsed = JSON.parse(raw) as { state?: Partial<PersistedState> } & Partial<PersistedState>;
+    const candidate = parsed.state && typeof parsed.state === 'object' ? parsed.state : parsed;
+    if (
+      !Array.isArray(candidate.participants) ||
+      !Array.isArray(candidate.prizes) ||
+      !Array.isArray(candidate.history) ||
+      !candidate.settings
+    ) {
+      return null;
+    }
+
+    const pools =
+      Array.isArray(candidate.pools) && candidate.pools.length > 0
+        ? candidate.pools
+        : DEFAULT_POOLS;
+    const fallbackPoolId = pools[0]?.id || DEFAULT_POOL_ID;
+    const rawPreset = (candidate.settings as unknown as Record<string, unknown>)
+      .themePreset as ThemePresetId | undefined;
+
+    return {
+      pools,
+      participants: candidate.participants.map((p) => ({
+        ...p,
+        poolId: p.poolId || fallbackPoolId,
+      })),
+      prizes: candidate.prizes.map((pr) => ({
+        ...pr,
+        poolId: pr.poolId || fallbackPoolId,
+      })),
+      history: candidate.history,
+      settings: {
+        ...DEFAULT_SETTINGS,
+        ...candidate.settings,
+        themePreset: rawPreset && VALID_THEMES.includes(rawPreset) ? rawPreset : 'emerald-gold',
+      },
+      activePrizeId: candidate.activePrizeId || candidate.prizes[0]?.id || '',
+    };
   } catch {
-    // Ignore storage quota errors
+    return null;
   }
 }
 

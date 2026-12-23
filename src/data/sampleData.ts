@@ -1,4 +1,4 @@
-import { EventSettings, Participant, ParticipantPool, Prize } from '../types';
+import type { EventSettings, Participant, ParticipantPool, Prize } from '../types/index.ts';
 
 // Ubah ke false saat publish untuk event asli agar browser baru langsung kosong bersih (tanpa data contoh)
 export const ENABLE_DUMMY_DATA_TOOLS = true;

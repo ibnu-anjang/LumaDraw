@@ -28,4 +28,4 @@ health:
 	@curl -fsS http://127.0.0.1:$${PORT:-8080}/healthz && echo " - OK"
 
 verify:
-	npm run typecheck && npm run build
+	npm run typecheck && npm test && npm run build && bash -n LumaDraw.sh scripts/linux/*.sh

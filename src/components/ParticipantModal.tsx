@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
 import {
   Check,
   CheckCircle2,
@@ -201,6 +200,7 @@ export function ParticipantModal({
     if (!file) return;
 
     try {
+      const XLSX = await import('xlsx');
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: 'array' });
       const firstSheet = workbook.Sheets[workbook.SheetNames[0]];

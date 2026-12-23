@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { CustomThemeColors, ThemePresetId } from '../types';
+import type { CustomThemeColors, ThemePresetId } from '../types/index.ts';
 
 export interface WheelSegmentColor {
   bg: string;
@@ -10,6 +10,7 @@ export interface ThemePreset {
   id: ThemePresetId;
   name: string;
   subtitle: string;
+  isLight?: boolean;
   swatchPrimary: string;
   swatchAccent: string;
   accentHex: string;
@@ -44,10 +45,14 @@ function mixHex(hex: string, targetHex: string, amount: number): string {
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
-export function getContrastTextColor(hex: string): string {
+export function isLightColor(hex: string): boolean {
   const [r, g, b] = hexToRgb(hex);
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.58 ? '#0B131E' : '#FFFFFF';
+  return lum > 0.62;
+}
+
+export function getContrastTextColor(hex: string): string {
+  return isLightColor(hex) ? '#18181B' : '#FFFFFF';
 }
 
 function hexRgba(hex: string, alpha: number): string {
@@ -208,6 +213,48 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
       '--ld-backdrop-tint': '11, 13, 17',
     },
   },
+  'pondok-indah-golf': {
+    id: 'pondok-indah-golf',
+    name: 'Pondok Indah Golf',
+    subtitle: 'Putih bersih & orange turnamen klasik',
+    isLight: true,
+    swatchPrimary: '#FFFFFF',
+    swatchAccent: '#EA580C',
+    accentHex: '#EA580C',
+    accentBrightHex: '#C2410C',
+    contrastTextHex: '#FFFFFF',
+    hubBgHex: '#FFF7ED',
+    wheelSegments: [
+      { bg: '#EA580C', text: '#FFFFFF' },
+      { bg: '#FFFFFF', text: '#C2410C' },
+      { bg: '#F97316', text: '#FFFFFF' },
+      { bg: '#FFEDD5', text: '#9A3412' },
+    ],
+    confettiColors: ['#EA580C', '#FB923C', '#FFFFFF', '#FDBA74', '#16A34A'],
+    cssVars: {
+      '--ld-bg-top': '#FFFFFF',
+      '--ld-bg-mid': '#FFF8F1',
+      '--ld-bg-bot': '#FFEDD5',
+      '--ld-spotlight': 'rgba(234, 88, 12, 0.16)',
+      '--ld-card-bg': 'rgba(255, 255, 255, 0.94)',
+      '--ld-card-bg-elevated': '#FFF7ED',
+      '--ld-card-border': 'rgba(234, 88, 12, 0.42)',
+      '--ld-drawer-bg': '#FFFBF7',
+      '--ld-input-bg': '#FFFFFF',
+      '--ld-accent': '#EA580C',
+      '--ld-accent-bright': '#C2410C',
+      '--ld-accent-soft': 'rgba(234, 88, 12, 0.14)',
+      '--ld-accent-contrast': '#FFFFFF',
+      '--ld-text-main': '#1C1917',
+      '--ld-text-muted': '#57534E',
+      '--ld-glow': 'rgba(234, 88, 12, 0.22)',
+      '--ld-glow-intense': 'rgba(249, 115, 22, 0.36)',
+      '--ld-backdrop-tint': '255, 247, 237',
+      '--ld-title-from': '#9A3412',
+      '--ld-title-mid': '#EA580C',
+      '--ld-title-to': '#C2410C',
+    },
+  },
 };
 
 export const THEME_LIST: ThemePreset[] = [
@@ -215,6 +262,7 @@ export const THEME_LIST: ThemePreset[] = [
   THEME_PRESETS['royal-navy'],
   THEME_PRESETS['velvet-burgundy'],
   THEME_PRESETS['obsidian-silver'],
+  THEME_PRESETS['pondok-indah-golf'],
 ];
 
 export function getThemePreset(
@@ -229,16 +277,21 @@ export function getThemePreset(
   if (!customColors) return base;
 
   const { bgPrimary, bgSecondary, accent, wheelPalette } = customColors;
-  const accentBright = mixHex(accent, '#FFFFFF', 0.45);
-  const bgDeep = mixHex(bgPrimary, '#000000', 0.42);
+  const lightTheme = isLightColor(bgPrimary);
+  const accentBright = lightTheme
+    ? mixHex(accent, '#7C2D12', 0.28)
+    : mixHex(accent, '#FFFFFF', 0.45);
+  const bgDeep = lightTheme
+    ? mixHex(bgPrimary, '#E2E8F0', 0.35)
+    : mixHex(bgPrimary, '#000000', 0.42);
   const bgTintRgb = hexToRgb(bgPrimary).join(', ');
   const contrastText = getContrastTextColor(accent);
   const mainText = getContrastTextColor(bgPrimary);
-  const mutedText =
-    mainText === '#FFFFFF' ? 'rgba(255, 255, 255, 0.78)' : 'rgba(15, 23, 42, 0.78)';
+  const mutedText = lightTheme ? '#475569' : 'rgba(255, 255, 255, 0.78)';
 
   return {
     ...base,
+    isLight: lightTheme,
     swatchPrimary: bgPrimary,
     swatchAccent: accent,
     accentHex: accent,
@@ -254,21 +307,32 @@ export function getThemePreset(
       '--ld-bg-top': bgSecondary,
       '--ld-bg-mid': bgPrimary,
       '--ld-bg-bot': bgDeep,
-      '--ld-spotlight': hexRgba(accent, 0.22),
-      '--ld-card-bg': hexRgba(bgPrimary, 0.92),
-      '--ld-card-bg-elevated': hexRgba(bgSecondary, 0.94),
-      '--ld-card-border': hexRgba(accent, 0.55),
-      '--ld-drawer-bg': mixHex(bgPrimary, '#000000', 0.25),
-      '--ld-input-bg': bgDeep,
+      '--ld-spotlight': hexRgba(accent, 0.2),
+      '--ld-card-bg': hexRgba(bgPrimary, lightTheme ? 0.94 : 0.92),
+      '--ld-card-bg-elevated': lightTheme
+        ? mixHex(bgSecondary, accent, 0.08)
+        : hexRgba(bgSecondary, 0.94),
+      '--ld-card-border': hexRgba(accent, 0.52),
+      '--ld-drawer-bg': lightTheme
+        ? mixHex(bgPrimary, '#FFFFFF', 0.45)
+        : mixHex(bgPrimary, '#000000', 0.25),
+      '--ld-input-bg': lightTheme ? '#FFFFFF' : bgDeep,
       '--ld-accent': accent,
       '--ld-accent-bright': accentBright,
-      '--ld-accent-soft': hexRgba(accent, 0.22),
+      '--ld-accent-soft': hexRgba(accent, lightTheme ? 0.14 : 0.22),
       '--ld-accent-contrast': contrastText,
       '--ld-text-main': mainText,
       '--ld-text-muted': mutedText,
-      '--ld-glow': hexRgba(accent, 0.34),
-      '--ld-glow-intense': hexRgba(accentBright, 0.5),
+      '--ld-glow': hexRgba(accent, 0.3),
+      '--ld-glow-intense': hexRgba(accentBright, 0.45),
       '--ld-backdrop-tint': bgTintRgb,
+      ...(lightTheme
+        ? {
+            '--ld-title-from': mixHex(accent, '#18181B', 0.35),
+            '--ld-title-mid': accent,
+            '--ld-title-to': accentBright,
+          }
+        : {}),
     },
   };
 }

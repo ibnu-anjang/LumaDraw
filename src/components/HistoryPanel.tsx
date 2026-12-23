@@ -58,7 +58,7 @@ export function HistoryPanel({
             >
               Riwayat Pemenang
             </h2>
-            <p className="text-[11px] text-[#F8F5EE]/60">
+            <p className="text-[11px]" style={{ color: 'var(--ld-text-muted)' }}>
               {validCount} Sah{forfeitCount > 0 ? ` • ${forfeitCount} Hangus` : ''}
             </p>
           </div>
@@ -66,7 +66,7 @@ export function HistoryPanel({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg p-1.5 text-[#F8F5EE]/65 hover:bg-white/10 hover:text-white transition cursor-pointer"
+          className="rounded-lg p-1.5 opacity-70 hover:bg-white/10 hover:opacity-100 transition cursor-pointer"
           title="Tutup Riwayat (H)"
         >
           <X className="h-4 w-4" />
@@ -78,8 +78,13 @@ export function HistoryPanel({
         <button
           type="button"
           disabled={history.length === 0}
-          onClick={() => exportHistoryToXlsx(history, eventTitle)}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/15 py-2 text-[11px] font-bold text-[#F3E5AB] hover:bg-[#D4AF37]/25 transition disabled:opacity-35 cursor-pointer"
+          onClick={() => void exportHistoryToXlsx(history, eventTitle)}
+          className="flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition hover:brightness-110 disabled:opacity-35 cursor-pointer"
+          style={{
+            borderColor: 'var(--ld-card-border)',
+            backgroundColor: 'var(--ld-accent-soft)',
+            color: 'var(--ld-accent-bright)',
+          }}
           title="Ekspor ke Excel (.xlsx)"
         >
           <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -89,8 +94,8 @@ export function HistoryPanel({
         <button
           type="button"
           disabled={history.length === 0}
-          onClick={() => exportHistoryToCsv(history, eventTitle)}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 py-2 text-[11px] font-bold text-[#F8F5EE]/85 hover:bg-white/10 transition disabled:opacity-35 cursor-pointer"
+          onClick={() => void exportHistoryToCsv(history, eventTitle)}
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 py-2 text-[11px] font-bold hover:bg-white/10 transition disabled:opacity-35 cursor-pointer"
           title="Ekspor ke CSV"
         >
           <Download className="h-3.5 w-3.5" />
@@ -103,8 +108,8 @@ export function HistoryPanel({
           onClick={handleCopyWhatsApp}
           className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition disabled:opacity-35 cursor-pointer ${
             copied
-              ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
-              : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
+              ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300'
+              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
           }`}
           title="Salin ringkasan untuk WhatsApp Panitia"
         >
@@ -117,11 +122,11 @@ export function HistoryPanel({
       <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
         {history.length === 0 ? (
           <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 p-6 text-center">
-            <History className="mb-2 h-8 w-8 text-[#D4AF37]/40" />
-            <p className="text-xs font-medium text-[#F8F5EE]/60">
+            <History className="mb-2 h-8 w-8 opacity-40" style={{ color: 'var(--ld-accent)' }} />
+            <p className="text-xs font-medium" style={{ color: 'var(--ld-text-muted)' }}>
               Belum ada pemenang yang tercatat.
             </p>
-            <p className="mt-1 text-[11px] text-[#F8F5EE]/40">
+            <p className="mt-1 text-[11px] opacity-65" style={{ color: 'var(--ld-text-muted)' }}>
               Hasil undian akan tercatat otomatis di sini.
             </p>
           </div>
@@ -132,22 +137,28 @@ export function HistoryPanel({
               <div
                 key={record.id}
                 className={`rounded-2xl border p-3.5 transition ${
-                  isForfeited
-                    ? 'border-rose-500/30 bg-rose-950/20 opacity-65'
-                    : 'border-[#D4AF37]/25 bg-[#082E1E]/60'
+                  isForfeited ? 'border-rose-500/35 bg-rose-500/10 opacity-70' : ''
                 }`}
+                style={
+                  !isForfeited
+                    ? {
+                        backgroundColor: 'var(--ld-card-bg)',
+                        borderColor: 'var(--ld-card-border)',
+                      }
+                    : undefined
+                }
               >
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <div className="flex items-center gap-2 font-mono text-[#D4AF37]">
+                  <div className="flex items-center gap-2 font-mono" style={{ color: 'var(--ld-accent)' }}>
                     <span className="font-bold">#{record.sequence}</span>
-                    <span className="text-[#F8F5EE]/45">•</span>
-                    <span className="text-[#F8F5EE]/70">{record.timestamp}</span>
+                    <span className="opacity-45">•</span>
+                    <span style={{ color: 'var(--ld-text-muted)' }}>{record.timestamp}</span>
                   </div>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                       isForfeited
-                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/35'
+                        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'
                     }`}
                   >
                     {record.status}
@@ -156,18 +167,21 @@ export function HistoryPanel({
 
                 <div
                   className={`mt-1.5 text-sm font-bold ${
-                    isForfeited ? 'line-through text-[#F8F5EE]/60' : 'text-[#F3E5AB]'
+                    isForfeited ? 'line-through opacity-60' : ''
                   }`}
+                  style={!isForfeited ? { color: 'var(--ld-accent-bright)' } : undefined}
                 >
                   {record.participantName}
                 </div>
 
                 {record.participantInfo && (
-                  <div className="text-xs text-[#F8F5EE]/65">{record.participantInfo}</div>
+                  <div className="text-xs" style={{ color: 'var(--ld-text-muted)' }}>
+                    {record.participantInfo}
+                  </div>
                 )}
 
                 <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/10 pt-1.5 text-[11px]">
-                  <span className="truncate font-medium text-[#D4AF37]/90">
+                  <span className="truncate font-medium" style={{ color: 'var(--ld-accent)' }}>
                     🎁 {record.prizeName}
                   </span>
                   {!isForfeited && onForfeitRecord && (
