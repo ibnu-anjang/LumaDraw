@@ -28,11 +28,26 @@ if errorlevel 1 (
   exit /b 1
 )
 
+git tag -f lumadraw-pre-update HEAD >nul 2>&1
+
+set "STASHED=0"
+git diff --quiet >nul 2>&1
+if errorlevel 1 set "STASHED=1"
+git diff --cached --quiet >nul 2>&1
+if errorlevel 1 set "STASHED=1"
+
+if "%STASHED%"=="1" (
+  echo ^>^> Terdeteksi perubahan lokal pada file repo:
+  git status -s
+  echo ^>^> Mengamankan perubahan lokal ke git stash sebelum pull...
+  git stash push -m "lumadraw-auto-backup" >nul 2>&1
+)
+
 echo ^>^> Mengambil update terbaru dari Git...
 git pull --ff-only
 if errorlevel 1 (
-  echo [GAGAL] git pull gagal. Pastikan tidak ada konflik perubahan lokal.
-  call :notify_win "Error" "Update LumaDraw Gagal" "git pull gagal. Cek jendela terminal untuk detailnya."
+  echo [GAGAL] git pull gagal. Jalankan "git status" atau rollback: git reset --hard lumadraw-pre-update
+  call :notify_win "Error" "Update LumaDraw Gagal" "git pull gagal. Cek terminal atau rollback lumadraw-pre-update."
   if "%NO_PAUSE%"=="0" pause
   exit /b 1
 )
@@ -124,8 +139,10 @@ echo   UPDATE BERHASIL! (%BEFORE_REV% -^> %AFTER_REV%)
 call :notify_win "Info" "LumaDraw Berhasil Di-update!" "Versi %BEFORE_REV% -^> %AFTER_REV% (%UPD_MODE%) siap di port %PORT%."
 
 :done_footer
-echo   Mode    : %UPD_MODE%
-echo   URL App : http://localhost:%PORT%
+echo   Mode     : %UPD_MODE%
+echo   Rollback : git reset --hard lumadraw-pre-update
+if "%STASHED%"=="1" echo   Catatan  : Perubahan lokal diamankan di git stash
+echo   URL App  : http://localhost:%PORT%
 echo ====================================================
 echo.
 goto :eof

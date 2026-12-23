@@ -24,10 +24,25 @@ notify_user() {
   fi
 }
 
+RUN_MODE="Mati"
+
 is_running() {
-  local state
-  state="$(docker inspect -f '{{.State.Running}}' lumadraw-app 2>/dev/null || echo "false")"
-  [[ "$state" == "true" ]]
+  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    local state
+    state="$(docker inspect -f '{{.State.Running}}' lumadraw-app 2>/dev/null || echo "false")"
+    if [[ "$state" == "true" ]]; then
+      RUN_MODE="Docker"
+      return 0
+    fi
+  fi
+
+  if curl -fsS --max-time 1 "http://127.0.0.1:${PORT}/" 2>/dev/null | grep -qi "LumaDraw"; then
+    RUN_MODE="Node.js"
+    return 0
+  fi
+
+  RUN_MODE="Mati"
+  return 1
 }
 
 open_url() {
@@ -65,10 +80,15 @@ echo "  LumaDraw — Status & Kontrol Cepat"
 echo "===================================================="
 echo ""
 
-if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
-  echo "[Error] Docker daemon belum aktif atau Docker belum terpasang."
-  echo "Jalankan: sudo systemctl start docker"
-  notify_user "LumaDraw Gagal Start" "Docker daemon belum aktif."
+HAS_DOCKER=false
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  HAS_DOCKER=true
+fi
+
+if [[ "$HAS_DOCKER" != true ]] && ! command -v npm >/dev/null 2>&1; then
+  echo "[Error] Docker daemon belum aktif dan Node.js (npm) tidak ditemukan."
+  echo "Jalankan: sudo systemctl start docker (atau install Node.js LTS)."
+  notify_user "LumaDraw Gagal Start" "Docker dan Node.js tidak tersedia."
   echo ""
   read -r -p "Tekan Enter untuk menutup..."
   exit 1
@@ -98,8 +118,12 @@ while true; do
   echo "===================================================="
   echo ""
   if is_running; then
-    HEALTH="$(curl -fsS --max-time 2 "http://127.0.0.1:${PORT}/healthz" 2>/dev/null || echo "starting")"
-    echo "  Status Server    : AKTIF (Health: ${HEALTH})"
+    if [[ "$RUN_MODE" == "Docker" ]]; then
+      HEALTH="$(curl -fsS --max-time 2 "http://127.0.0.1:${PORT}/healthz" 2>/dev/null || echo "starting")"
+      echo "  Status Server    : AKTIF (Docker • Health: ${HEALTH})"
+    else
+      echo "  Status Server    : AKTIF (Node.js fallback)"
+    fi
     echo "  Console Operator : ${APP_URL}"
     echo "  Layar Viewer 2   : ${VIEWER_URL}"
   else

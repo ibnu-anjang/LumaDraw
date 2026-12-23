@@ -59,10 +59,16 @@ save_port_to_env() {
 }
 
 LUMA_RUNNING=false
+LUMA_MODE="Mati"
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   if [[ "$(docker inspect -f '{{.State.Running}}' lumadraw-app 2>/dev/null || echo "false")" == "true" ]]; then
     LUMA_RUNNING=true
+    LUMA_MODE="Docker"
   fi
+fi
+if [[ "$LUMA_RUNNING" != true ]] && curl -fsS --max-time 1 "http://127.0.0.1:${PORT}/" 2>/dev/null | grep -qi "LumaDraw"; then
+  LUMA_RUNNING=true
+  LUMA_MODE="Node.js"
 fi
 
 PORT_CONFLICT=false
@@ -118,8 +124,12 @@ else
 fi
 
 if [[ "$LUMA_RUNNING" == true ]]; then
-  HEALTH="$(curl -fsS --max-time 2 "http://127.0.0.1:${PORT}/healthz" 2>/dev/null || echo "starting")"
-  echo "  [OK] Server   : container lumadraw-app AKTIF di port ${PORT} (health: ${HEALTH})"
+  if [[ "$LUMA_MODE" == "Docker" ]]; then
+    HEALTH="$(curl -fsS --max-time 2 "http://127.0.0.1:${PORT}/healthz" 2>/dev/null || echo "starting")"
+    echo "  [OK] Server   : container lumadraw-app AKTIF di port ${PORT} (health: ${HEALTH})"
+  else
+    echo "  [OK] Server   : LumaDraw Node.js AKTIF di port ${PORT}"
+  fi
 elif [[ "$PORT_CONFLICT" == true ]]; then
   SUGGESTED="$(find_free_port)"
   echo "  [!!] Port     : Port ${PORT} SEDANG DIPAKAI aplikasi lain!"
