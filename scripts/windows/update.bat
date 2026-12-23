@@ -71,6 +71,32 @@ if not errorlevel 1 (
 docker info >nul 2>&1
 if errorlevel 1 goto :node_update
 
+if not "%AFTER_REV%"=="unknown" set "LUMADRAW_GIT_REV=%AFTER_REV%"
+set "IMAGE_REF=%LUMADRAW_IMAGE%"
+if not defined IMAGE_REF set "IMAGE_REF=ghcr.io/ibnu-anjang/lumadraw:latest"
+
+if defined LUMADRAW_NO_PULL goto :docker_local_build
+if "%AFTER_REV%"=="unknown" goto :docker_local_build
+
+echo ^>^> Mengecek image pre-built di GHCR ^(%IMAGE_REF%^)...
+docker compose pull -q >nul 2>&1
+if errorlevel 1 (
+  echo ^>^> GHCR belum tersedia atau offline; melanjutkan rebuild lokal...
+  goto :docker_local_build
+)
+
+set "PULLED_REV="
+for /f "usebackq delims=" %%R in (`docker image inspect -f "{{ index .Config.Labels \"org.opencontainers.image.revision\" }}" "%IMAGE_REF%" 2^>nul`) do set "PULLED_REV=%%R"
+if /i not "%PULLED_REV%"=="%AFTER_REV%" (
+  echo ^>^> Image GHCR belum menyusul revisi lokal ^(%AFTER_REV%^); rebuild lokal...
+  goto :docker_local_build
+)
+
+echo ^>^> Image GHCR cocok dengan revisi %AFTER_REV% - melewati build lokal!
+docker compose up -d --no-build
+if not errorlevel 1 goto :docker_wait_health
+
+:docker_local_build
 echo ^>^> Rebuild dan restart container LumaDraw...
 docker compose up -d --build
 if errorlevel 1 (
@@ -79,6 +105,8 @@ if errorlevel 1 (
   if "%NO_PAUSE%"=="0" pause
   exit /b 1
 )
+
+:docker_wait_health
 
 echo ^>^> Menunggu /healthz pada port %PORT%...
 set "HEALTH_OK=0"

@@ -71,8 +71,30 @@ if [[ -f "${HOME}/.local/share/applications/lumadraw.desktop" || -f "${HOME}/Des
 fi
 
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-  echo ">> Rebuild dan restart container LumaDraw..."
-  docker compose up -d --build
+  IMAGE_REF="${LUMADRAW_IMAGE:-ghcr.io/ibnu-anjang/lumadraw:latest}"
+  export LUMADRAW_GIT_REV="$AFTER_REV"
+  USED_PREBUILT=false
+
+  if [[ -z "${LUMADRAW_NO_PULL:-}" && "$AFTER_REV" != "unknown" ]]; then
+    echo ">> Mengecek image pre-built di GHCR (${IMAGE_REF})..."
+    if docker compose pull -q >/dev/null 2>&1; then
+      PULLED_REV="$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMAGE_REF" 2>/dev/null || echo "")"
+      if [[ -n "$PULLED_REV" && "$PULLED_REV" == "$AFTER_REV" ]]; then
+        echo ">> Image GHCR cocok dengan revisi ${AFTER_REV} — melewati build lokal!"
+        docker compose up -d --no-build
+        USED_PREBUILT=true
+      else
+        echo ">> Image GHCR (${PULLED_REV:-tanpa tag rev}) belum menyusul revisi lokal (${AFTER_REV}); rebuild lokal..."
+      fi
+    else
+      echo ">> GHCR belum tersedia atau offline; melanjutkan rebuild lokal..."
+    fi
+  fi
+
+  if [[ "$USED_PREBUILT" != true ]]; then
+    echo ">> Rebuild dan restart container LumaDraw..."
+    docker compose up -d --build
+  fi
 
   echo ">> Menunggu /healthz pada port ${PORT}..."
   HEALTH_OK=false

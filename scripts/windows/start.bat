@@ -43,6 +43,8 @@ if "%ALREADY_RUNNING%"=="1" (
   if not defined BUILD_FLAG set "OPEN_BROWSER=0"
 )
 
+for /f "usebackq delims=" %%R in (`git rev-parse --short HEAD 2^>nul`) do set "LUMADRAW_GIT_REV=%%R"
+
 echo ^>^> Menyalakan LumaDraw dengan Docker pada port %PORT%...
 if defined BUILD_FLAG (
   docker compose up -d --build

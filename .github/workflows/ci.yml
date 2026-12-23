@@ -3,16 +3,55 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
-  build-and-verify:
+  verify:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Guard script line endings and ASCII
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+
+          errors = []
+          win_files = [pathlib.Path("LumaDraw.bat")] + sorted(pathlib.Path("scripts/windows").glob("*"))
+          win_exts = {".bat", ".ps1", ".vbs", ".cs"}
+          for p in win_files:
+              if p.suffix.lower() not in win_exts or not p.is_file():
+                  continue
+              raw = p.read_bytes()
+              if b"\n" in raw.replace(b"\r\n", b""):
+                  errors.append(f"{p}: ditemukan LF tanpa CR (harus CRLF)")
+              non_ascii = [b for b in raw if b > 127]
+              if non_ascii:
+                  errors.append(f"{p}: ditemukan karakter non-ASCII ({len(non_ascii)} byte)")
+
+          sh_files = [pathlib.Path("LumaDraw.sh")] + sorted(pathlib.Path("scripts/linux").glob("*.sh"))
+          for p in sh_files:
+              if not p.is_file():
+                  continue
+              raw = p.read_bytes()
+              if b"\r" in raw:
+                  errors.append(f"{p}: ditemukan CR/CRLF (skrip Linux harus LF)")
+
+          if errors:
+              print("\n".join(errors), file=sys.stderr)
+              sys.exit(1)
+          print(f"OK: {len(win_files)} file Windows (CRLF+ASCII) & {len(sh_files)} file Linux (LF).")
+          PY
+
+      - name: Check Linux shell scripts syntax
+        run: bash -n LumaDraw.sh scripts/linux/*.sh
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -23,9 +62,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check Linux shell scripts syntax
-        run: bash -n LumaDraw.sh scripts/linux/*.sh
-
       - name: TypeScript typecheck
         run: npm run typecheck
 
@@ -33,7 +69,97 @@ jobs:
         run: npm test
 
       - name: Production build
-        run: npm run build
+        env:
+          LUMADRAW_GIT_REV: ${{ github.sha }}
+        run: |
+          export LUMADRAW_GIT_REV="${GITHUB_SHA::7}"
+          npm run build
 
-      - name: Build Docker image
-        run: docker build -t lumadraw:ci .
+  docker:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare image metadata
+        id: prep
+        run: |
+          echo "image=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        if: github.event_name != 'pull_request'
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.prep.outputs.image }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name != 'pull_request' }}
+          platforms: ${{ github.event_name != 'pull_request' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            LUMADRAW_GIT_REV=${{ steps.prep.outputs.short_sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  windows-launcher:
+    needs: verify
+    runs-on: windows-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile LumaDrawLauncher.exe
+        shell: cmd
+        run: |
+          set "CSC_EXE=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if not exist "%CSC_EXE%" set "CSC_EXE=%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\csc.exe"
+          "%CSC_EXE%" /nologo /target:winexe /optimize+ /win32icon:public\lumadrawlogo.ico /out:LumaDrawLauncher.exe /reference:System.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll scripts\windows\LumaDrawLauncher.cs
+          if not exist LumaDrawLauncher.exe exit /b 1
+
+      - name: Upload Windows launcher artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumadraw-windows-launcher
+          path: LumaDrawLauncher.exe
+          if-no-files-found: error
+
+      - name: Attach LumaDrawLauncher.exe to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LumaDrawLauncher.exe
+          generate_release_notes: true

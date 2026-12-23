@@ -65,6 +65,11 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     OPEN_BROWSER=false
   fi
 
+  GIT_REV="$(git rev-parse --short HEAD 2>/dev/null || echo "")"
+  if [[ -n "$GIT_REV" ]]; then
+    export LUMADRAW_GIT_REV="$GIT_REV"
+  fi
+
   echo ">> Menyalakan LumaDraw dengan Docker pada port ${PORT}..."
   if [[ -n "$BUILD_FLAG" ]]; then
     docker compose up -d --build

@@ -1,8 +1,11 @@
 services:
   lumadraw:
+    image: ${LUMADRAW_IMAGE:-ghcr.io/ibnu-anjang/lumadraw:latest}
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        LUMADRAW_GIT_REV: ${LUMADRAW_GIT_REV:-}
     container_name: lumadraw-app
     ports:
       - "${PORT:-8080}:80"
