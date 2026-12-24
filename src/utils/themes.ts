@@ -235,8 +235,8 @@ export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
   },
   'pondok-indah-golf': {
     id: 'pondok-indah-golf',
-    name: 'Pondok Indah Golf',
-    subtitle: 'Putih bersih & orange turnamen klasik',
+    name: 'Ivory Orange',
+    subtitle: 'Putih bersih & orange cerah klasik',
     isLight: true,
     swatchPrimary: '#FFFFFF',
     swatchAccent: '#EA580C',

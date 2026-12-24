@@ -33,7 +33,7 @@
 - **Duplicate Display Mode (`V`)**: Tekan `V` untuk menyembunyikan seluruh tombol operator pada 1 layar yang sama.
 - **Zero-Scroll Fit-to-Screen**: Layar Viewer dikunci ke `h-screen w-screen overflow-hidden` dengan **Auto-Fit Grid** & ukuran font dinamis (`clamp()`) untuk 1 hingga 10+ pemenang sekaligus.
 - **Custom Branding & Crop 16:9**: Upload **Logo Acara**, pilih **Judul Teks** atau **Gambar Judul / Banner**, atur styling frame (`Tanpa Border`, `Border Emas`, `Card Kaca`, `Latar Putih`), posisi watermark *"Powered by LumaDraw"*, serta crop & resize gambar langsung di browser (`react-easy-crop`) dengan preview dan rasio `16:9` yang konsisten dengan frame layar panggung.
-- **5 Preset Tema + Custom Color Picker**: *Emerald Gold*, *Royal Navy Gold*, *Velvet Burgundy*, *Obsidian Silver*, dan *Pondok Indah Golf* (Putih & Orange cerah kontras tinggi), atau atur bebas warna latar, aksen, dan segmen roda undian.
+- **5 Preset Tema + Custom Color Picker**: *Emerald Gold*, *Royal Navy Gold*, *Velvet Burgundy*, *Obsidian Silver*, dan *Ivory Orange* (Putih & Orange cerah kontras tinggi), atau atur bebas warna latar, aksen, dan segmen roda undian.
 
 ### 2. Mekanik Undian & Kontrol Operator
 - **2 Mode Undian**:

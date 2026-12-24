@@ -117,7 +117,7 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
                 },
                 {
                   step: '2. Atur Tema & Branding',
-                  body: 'Di Pengaturan → Tampilan & Acara, pilih tema (termasuk Pondok Indah Golf Orange & Putih), upload logo acara, banner judul, atau backdrop.',
+                  body: 'Di Pengaturan → Tampilan & Acara, pilih tema (termasuk Ivory Orange — Putih & Orange), upload logo acara, banner judul, atau backdrop.',
                   icon: Palette,
                 },
                 {

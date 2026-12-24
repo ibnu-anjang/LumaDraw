@@ -130,13 +130,14 @@ test('getExcludedParticipantIds respects maxWinsPerParticipant and forfeit rules
   assert.equal(unlimited.size, 0);
 });
 
-test('Pondok Indah Golf theme preset provides light orange-and-white high contrast palette', () => {
-  const pig = THEME_PRESETS['pondok-indah-golf'];
-  assert.ok(pig);
-  assert.equal(pig.isLight, true);
-  assert.equal(pig.accentHex, '#EA580C');
-  assert.equal(pig.swatchPrimary, '#FFFFFF');
-  assert.equal(pig.cssVars['--ld-text-main'], '#1C1917');
+test('Ivory Orange theme preset provides light orange-and-white high contrast palette', () => {
+  const lightTheme = THEME_PRESETS['pondok-indah-golf'];
+  assert.ok(lightTheme);
+  assert.equal(lightTheme.name, 'Ivory Orange');
+  assert.equal(lightTheme.isLight, true);
+  assert.equal(lightTheme.accentHex, '#EA580C');
+  assert.equal(lightTheme.swatchPrimary, '#FFFFFF');
+  assert.equal(lightTheme.cssVars['--ld-text-main'], '#1C1917');
   assert.ok(THEME_LIST.some((t) => t.id === 'pondok-indah-golf'));
 
   // Custom light colors automatically switch contrast polarity

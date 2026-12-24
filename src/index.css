@@ -57,7 +57,7 @@
   -webkit-text-fill-color: transparent;
 }
 
-/* Light theme surface & ink overrides (e.g. Pondok Indah Golf White & Orange) */
+/* Light theme surface & ink overrides (e.g. Ivory Orange — White & Orange) */
 [data-theme-tone="light"] .text-white:not(.bg-rose-600):not(.bg-emerald-600):not(.bg-orange-600),
 [data-theme-tone="light"] .text-white\/95,
 [data-theme-tone="light"] .text-white\/90,
